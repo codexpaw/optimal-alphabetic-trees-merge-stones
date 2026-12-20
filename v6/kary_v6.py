@@ -627,6 +627,12 @@ def solve(weights,k=3,*,audit=None,stats=None,use_valley=True):
         if result is not None:
             stats["valley"]=1
             return result
+    return evaluate_all(a,k,stats,audit)
+
+
+def evaluate_all(a,k,stats,audit=None,*,keep=False):
+    """When tracing, retain the computed prefixes indexed by their top node."""
+    n=len(a)
     LR=list(product(range(k),repeat=2))
     left,right,stack=[n]*n,[n]*n,[]
     for i,w in enumerate(a):
@@ -649,13 +655,20 @@ def solve(weights,k=3,*,audit=None,stats=None,use_valley=True):
         H[v],J[v]=(i,j) if N[i]>=N[j] else (j,i)
     F=[None]*n+[[[0]]+[[INF] for _ in range(k*k-1)]]
     data=a,left,right,N,W,R,H,J,k,LR,stats,audit
+    if keep:
+        def save(v,size,table,left_size):
+            F[v]=table
+        data=(*data[:-1],save)
     for head in reversed([root]+[J[v] for v in order if J[v]!=n]):
         stats['chains']+=1
         chain=Chain(head,F,data)
         F[head],_=chain.evaluate(0,len(chain.cuts)-1,N[head],F[n],False)
-        for v in chain.v[:-1]:
-            if J[v]!=n:
-                F[J[v]]=None
+        if not keep:
+            for v in chain.v[:-1]:
+                if J[v]!=n:
+                    F[J[v]]=None
+    if keep:
+        return root,F,data
     return F[root][0][1]
 
 

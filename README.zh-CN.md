@@ -51,6 +51,21 @@ assert solve([7]) == 0
 
 `solve(weights, k=3)` 接受非空的非负整数序列。无解时 Python 返回 `-1`，Lean 返回 `none`。设置 `use_valley=False` 可直接调用通用算法。
 
+### 输出最优树和合并顺序
+
+```python
+from v6.reconstruct import reconstruct
+
+plan = reconstruct([3, 5, 1, 2, 6], 3)
+assert plan.cost == 25
+assert plan.depths == [1, 2, 2, 2, 1]
+assert plan.merges == [(1, 4), (0, 5)]
+```
+
+[重构接口](v6/reconstruct.py)返回最优费用、叶深和后序合并区间，无解时返回 `None`。区间以原序列为准，从零开始，左闭右开。上例先合并中间三堆，再合并整个区间。
+
+插值得到的最优值可能落在凸包边的内部。重构时保存前缀表，在每个分拆处只补算 $1,k,k^2$ 对应的至多三段可达行，再选取达到最优值的转移。固定 $k$ 时，含单谷在内的重构时间和空间均为 $O_k(n\log(n+1))$。证明见报告第 6.6 节，[回放程序](v6/check_plan.py)独立检查合并次序、叶深及费用。
+
 ## 算法与复杂度
 
 | 输入 | 时间 | 空间 |
@@ -66,6 +81,8 @@ assert solve([7]) == 0
 4. **按权重分治。** 组内和组间都按加权中位点切分。轻子树上的对数项在全树求和时相消，前缀表从右向左依次使用和释放。
 
 单谷序列先非增后非减。从谷底向两边取叶权，可得到两个有序流。将它们与已合并节点的队列一起处理，得到满 $k$ 叉 Huffman 代价。最深的叶子可以连续分组，逐层收缩后仍保持原有叶序，因此这个代价可由有序树达到。
+
+**分支数的影响**　直接寻址下，求值时间上界为 $O(k^{12} n\log(n+1))$，活跃单元为 $O(k^{12}n)$。令 $L=k^e(k-1)$，$e\le2$。稠密摘要有 $k^4(e+1)L$ 个槽，一次拼接至多尝试 $k^6 L^2(e+1)(e+2)/2$ 对桶。取 $e=2$ 得 $3k^6(k-1)$ 个槽和至多 $6k^{10}(k-1)^2$ 对桶。前缀预算中的 $k^2$ 只乘前缀工作。报告第 6.5 节还给出 Python 稀疏字典按线性探测收费的保守时间界 $O(k^{17}n\log(n+1))$。进一步的优化方向是减少端点枚举和余数分类。
 
 ## Lean 4 形式化验证
 
@@ -86,17 +103,22 @@ LEAN
 
 [复杂度证明](lean_proof/KaryAlphabetic/V6/Complexity.lean)给出加权分拆总量、递归前缀请求量及活跃子树规模的上界。[队列证明](lean_proof/KaryAlphabetic/V6/Queue.lean)给出单谷算法的线性队列工作量界。完整推导见[研究报告](v6/V6_严格满k叉树_nlogn算法与证明.txt)第 4 至 7 节。
 
+[Steps.lean](lean_proof/KaryAlphabetic/V6/Steps.lean) 证明四个带计数版本与 `bucketLowerHull`、`minkGo`、`sweepHull`、`fastFinish` 返回值相同，并界定访问次数、分配槽数及循环预算。局部计数与全局预算的衔接见报告第六节，独占数组更新按常数时间计。Lean 已机器验证可执行求值器的最优性，树重构采用第 6.6 节的数学证明。
+
 ## 复核结果
 
 [原生 Lean 验证记录](v6/lean_e2e.log)涵盖 27,216 次求值，结果与 Python 及独立区间动态规划一致。[Python 测试](v6/verify.log)还逐项核验了 3,572,409 个表格位置。在仓库根目录可分别运行以下测试。
 
 ```bash
+python3 -m v6.check_plan
 python3 v6/verify_v6.py
 python3 v6/cross_paths.py
 python3 v6/stress.py
 python3 v6/check_valley.py
 python3 v6/check_rules.py
 ```
+
+大样例的区间对拍启用 `windows=True`。报告第 7.6 节通过交换等边数分割路径的后缀，将单树四边形不等式推广到森林，推出最左最优分点的窗口。小样例枚举所有合法分点。
 
 ## 许可证
 

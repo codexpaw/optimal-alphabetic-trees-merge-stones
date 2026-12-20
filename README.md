@@ -43,6 +43,21 @@ assert solve([7]) == 0
 
 `solve(weights, k=3)` takes a nonempty iterable of nonnegative integer weights and returns the minimum cost, or `-1` for an infeasible length. The Lean entry point `solveV6 xs k` returns `some cost` or `none`.
 
+### Recover an optimal tree
+
+```python
+from v6.reconstruct import reconstruct
+
+plan = reconstruct([3, 5, 1, 2, 6], 3)
+assert plan.cost == 25
+assert plan.depths == [1, 2, 2, 2, 1]
+assert plan.merges == [(1, 4), (0, 5)]
+```
+
+[Reconstruction](v6/reconstruct.py) returns leaf depths and a postorder merge plan, or `None` for infeasible lengths. Each pair denotes a zero-based half-open interval of the **original** input. At that step the interval contains exactly $k$ surviving piles. The example merges the middle three leaves and then the whole row.
+
+An interpolated cost need not be a hull vertex. The second pass retains evaluated prefixes and recomputes only the reachable rows at each split, in up to three short bands for multipliers $1,k,k^2$. It follows transitions that attain the exact cost. For fixed $k$ this uses $O_k(n\log(n+1))$ time and space, including on valley inputs. See §6.6 of the report for the proof and [check_plan.py](v6/check_plan.py) for independent replay.
+
 ## Algorithm
 
 | Input | Time | Live space |
@@ -56,6 +71,8 @@ The bounds count integer arithmetic, comparisons and array access at unit cost f
 2. **Recover many root counts at once.** On a heavy chain, a sequence of transitions maps a root count $m$ to $Qm+\delta$. Weight ratios bound the useful multipliers within a group to $1,k,k^2$. Terminal capacity can reduce this set further. Across groups, only $Q=1$ is needed for the high rows.
 3. **Use discrete convexity.** Within a residue class modulo $k-1$, the forest cost is convex. Lower hulls and Minkowski sums combine transitions with terminal costs. A single sweep recovers each requested value exactly.
 4. **Schedule by weight.** Weighted splits limit how often each part of the chain is processed. Contributions from light subtrees telescope across chains. Consuming prefix tables from right to left keeps live space linear.
+
+**Dependence on arity.** With direct addressing, cost evaluation takes $O(k^{12} n\log(n+1))$ time and $O(k^{12} n)$ live cells. Let $L=k^e(k-1)$ for $e\le 2$. A dense summary has $k^4(e+1)L$ slots. Composition tries at most $k^6 L^2(e+1)(e+2)/2$ compatible bucket pairs. At $e=2$ this gives $3k^6(k-1)$ slots and up to $6k^{10}(k-1)^2$ pairs. The $O(k^2)$ factor in the prefix budget applies only to prefix processing. Section 6.5 accounts for sparse Python dictionaries, including a conservative $O(k^{17}n\log(n+1))$ time bound with linear probing cost per lookup. Reducing the number of endpoint pairs and residue classes is an open optimization.
 
 For a single valley, merging the two sorted arms supplies a Huffman queue. The deepest leaves can be grouped into consecutive blocks of $k$ while preserving the original order. This makes the unconstrained Huffman cost attainable by an alphabetic tree. Use `solve(a, k, use_valley=False)` to run the general algorithm on the same input.
 
@@ -78,17 +95,22 @@ LEAN
 
 [Complexity.lean](lean_proof/KaryAlphabetic/V6/Complexity.lean) bounds the work of weighted splits, recursive prefix requests and live subtree sizes. [Queue.lean](lean_proof/KaryAlphabetic/V6/Queue.lean) proves a linear queue-work bound. The [proof guide](lean_proof/README.md) maps the remaining results to their modules.
 
+[Steps.lean](lean_proof/KaryAlphabetic/V6/Steps.lean) proves that four instrumented primitives return the same results as `bucketLowerHull`, `minkGo`, `sweepHull` and `fastFinish`. Their charges count visits, allocated slots and reserved loop iterations. The report connects these local results to global budgets and assumes constant-time updates of uniquely owned arrays. End-to-end optimality is machine checked for the Lean cost solver. The reconstruction proof is in §6.6.
+
 ## Reproduce the comparisons
 
 Run the following from the repository root. [The reference solver](v6/reference.py) uses interval dynamic programming.
 
 ```bash
+python3 -m v6.check_plan
 python3 v6/verify_v6.py
 python3 v6/cross_paths.py
 python3 v6/stress.py
 python3 v6/check_valley.py
 python3 v6/check_rules.py
 ```
+
+Large reference cases use `windows=True`. Section 7.6 derives the leftmost split window for any required forest size by uncrossing two paths with the same number of edges. The smaller cases enumerate all splits.
 
 The [native Lean comparison](v6/lean_e2e.log) matched Python and interval DP on 27,216 calls, including 640 single-valley inputs. The [Python test suite](v6/verify.log) also checked 3,572,409 individual table entries. [bench_v6.py](v6/bench_v6.py) measures general-case performance.
 

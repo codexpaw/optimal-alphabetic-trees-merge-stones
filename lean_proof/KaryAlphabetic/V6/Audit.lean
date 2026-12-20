@@ -1,4 +1,4 @@
-import KaryAlphabetic.V6.Complexity
+import KaryAlphabetic.V6.Steps
 
 /-! Axiom audit for the solver and its work bounds. -/
 
@@ -55,3 +55,11 @@ import KaryAlphabetic.V6.Complexity
 #print axioms KaryAlphabetic.V6.v6_tree_work_nlogn
 #print axioms KaryAlphabetic.V6.v6_total_work_nlogn
 #print axioms KaryAlphabetic.V6.v6_live_space_linear
+
+-- Executable projections, iteration counts, fuel and bucket spans
+#print axioms KaryAlphabetic.V6.Steps.mink_spec
+#print axioms KaryAlphabetic.V6.Steps.bucket_spec
+#print axioms KaryAlphabetic.V6.Steps.sweep_spec
+#print axioms KaryAlphabetic.V6.Steps.finish_spec
+#print axioms KaryAlphabetic.V6.Steps.route_bucket
+#print axioms KaryAlphabetic.V6.Steps.summary_span

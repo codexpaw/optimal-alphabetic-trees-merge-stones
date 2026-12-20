@@ -27,6 +27,10 @@ For fixed $k$ with unit-cost integer arithmetic, Lean and Python use $O_k(n\log(
 
 On `buildCTree xs`, `v6_total_work_nlogn` bounds the inner and outer split weights and the recursive prefix budget. `v6_live_space_linear` bounds the sum of subtree sizes along a path of light calls by $2n$. Section 6 of the accompanying report accounts for local work and allocation in this model.
 
+The direct-addressing bound is $O(k^{12} n\log(n+1))$ time and $O(k^{12}n)$ live cells. [Report §§6.4–6.5](../v6/V6_严格满k叉树_nlogn算法与证明.txt) account for summary sizes, local operations and array lifetimes.
+
+[Steps.lean](KaryAlphabetic/V6/Steps.lean) pairs results with charges. The first projections equal the original executable operations. For positive stride, bucket processing costs at most $2|X|+4\,\mathrm{span}$. A Minkowski merge emits at most $|A|+|B|$ points. A sweep costs at most $2(hi+1)+|H|$. Finishing a table reserves at most $(k^2+1)(8k+6)(\min(M,n)+1)$ units, counting convolution and shift loops by fuel. The source-level accounting assumes constant-time updates of unique arrays. Composing the local charges through `evalV6Tree` and reasoning about runtime copy-on-write remain separate verification tasks.
+
 ## Proof map
 
 | Module | Theorem | Content |
@@ -43,6 +47,7 @@ On `buildCTree xs`, `v6_total_work_nlogn` bounds the inner and outer split weigh
 | `V6/Queue.lean`, `Valley.lean` | `huffman_ok`, `huffman_work`, `quick_complete`, `quick_correct` | Linear queue work, detection and optimality for weak valleys |
 | `V6/V6Algo.lean` | `chunkExponent_fits`, `evalV6Tree_exact`, `solveGeneral_correct`, `solveV6_eq_general`, `solveV6_correct`, `solveV6_none`, `solveV6_length` | Capacity cut, full solver and equivalence of the two entry points |
 | `V6/Complexity.lean` | `buildCTree_pops_eq`, `evalChunksBudget_bound`, `v6_total_work_nlogn`, `v6_live_space_linear` | Stack pops, weighted splits, prefix requests and live subtree sizes |
+| `V6/Steps.lean` | `bucket_spec`, `mink_spec`, `sweep_spec`, `finish_spec`, `route_bucket`, `summary_span` | Result equality, local work bounds and bucket spans from semantic route and summary invariants |
 | `V6/Audit.lean` | `#print axioms` | Dependencies of the main results |
 
 ## First-Principles Tree & Convexity Foundations (`KaryAlphabetic/`)

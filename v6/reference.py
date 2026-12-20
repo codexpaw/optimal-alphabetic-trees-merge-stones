@@ -13,6 +13,9 @@ def intervals(a,k,windows=False):
         charge=(span-1)%h==0
         for i in range(n-span+1):
             j=i+span
+            # The right part is a forest of r trees. Its cost is Monge by
+            # uncrossing two r-edge paths at their first crossing (report §7.6).
+            # Strict improvement below selects the leftmost minimizing split.
             if windows and span>k:
                 start,stop=K[i][j-h],K[i+h][j]+1
             else:
