@@ -1,5 +1,7 @@
 # 严格满 k 叉最优字母树与相邻石子合并
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25459634.svg)](https://doi.org/10.5281/zenodo.25459634)
+
 [English](README.md) · [Python 源码](v6/kary_v6.py) · [Lean 4 证明](lean_proof/README.md) · [完整研究报告](v6/V6_严格满k叉树_nlogn算法与证明.txt)
 
 一排石子，每次选取恰好 $k$ 堆相邻的石子，合并成一堆，费用等于这 $k$ 堆的总重量。怎样选择合并顺序，才能让总代价最低？
@@ -119,6 +121,12 @@ python3 v6/check_rules.py
 ```
 
 大样例的区间对拍启用 `windows=True`。报告第 7.6 节通过交换等边数分割路径的后缀，将单树四边形不等式推广到森林，推出最左最优分点的窗口。小样例枚举所有合法分点。
+
+## 引用方式
+
+codexpaw. (2026). *Optimal Full k-ary Alphabetic Trees and Minimum Cost to Merge Stones* (v1.0.0) [Software]. Zenodo. [https://doi.org/10.5281/zenodo.25459634](https://doi.org/10.5281/zenodo.25459634)
+
+[Zenodo 全部版本](https://doi.org/10.5281/zenodo.25459633) · [GitHub v1.0.0](https://github.com/codexpaw/optimal-alphabetic-trees-merge-stones/releases/tag/v1.0.0)
 
 ## 许可证
 

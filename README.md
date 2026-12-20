@@ -1,5 +1,7 @@
 # Optimal Alphabetic Trees and Minimum Cost to Merge Stones
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25459634.svg)](https://doi.org/10.5281/zenodo.25459634)
+
 [中文说明](README.zh-CN.md) · [Python solver](v6/kary_v6.py) · [Lean 4 proof](lean_proof/README.md) · [Research report (中文)](v6/V6_严格满k叉树_nlogn算法与证明.txt)
 
 Given a row of weighted piles, merge **exactly $k$ consecutive piles** at a time. Each merge costs the sum of their weights. What is the least total cost of reducing the row to one pile?
@@ -113,6 +115,12 @@ python3 v6/check_rules.py
 Large reference cases use `windows=True`. Section 7.6 derives the leftmost split window for any required forest size by uncrossing two paths with the same number of edges. The smaller cases enumerate all splits.
 
 The [native Lean comparison](v6/lean_e2e.log) matched Python and interval DP on 27,216 calls, including 640 single-valley inputs. The [Python test suite](v6/verify.log) also checked 3,572,409 individual table entries. [bench_v6.py](v6/bench_v6.py) measures general-case performance.
+
+## Citation
+
+codexpaw. (2026). *Optimal Full k-ary Alphabetic Trees and Minimum Cost to Merge Stones* (v1.0.0) [Software]. Zenodo. [https://doi.org/10.5281/zenodo.25459634](https://doi.org/10.5281/zenodo.25459634)
+
+[All versions on Zenodo](https://doi.org/10.5281/zenodo.25459633) · [GitHub v1.0.0](https://github.com/codexpaw/optimal-alphabetic-trees-merge-stones/releases/tag/v1.0.0)
 
 ## License
 
