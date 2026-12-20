@@ -1,0 +1,6 @@
+name = "KaryAlphabetic"
+version = "0.1.0"
+defaultTargets = ["KaryAlphabetic"]
+
+[[lean_lib]]
+name = "KaryAlphabetic"

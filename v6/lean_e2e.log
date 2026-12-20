@@ -1,0 +1,115 @@
+Lean 4.37.1, clean build, x86_64 Linux
+✔ [3/65] Built KaryAlphabetic.Basic (750ms)
+ℹ [5/65] Built KaryAlphabetic.V6.Potential (779ms)
+info: KaryAlphabetic/V6/Potential.lean:125:0: 'KaryPotential.subadd' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Potential.lean:126:0: 'KaryPotential.scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Potential.lean:127:0: 'KaryPotential.charge_rise' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Potential.lean:128:0: 'KaryPotential.pay_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Potential.lean:129:0: 'KaryPotential.telescoping' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [7/65] Built KaryAlphabetic.V6.Batch (981ms)
+info: KaryAlphabetic/V6/Batch.lean:173:0: 'KaryBatch.cheap_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Batch.lean:174:0: 'KaryBatch.exact_chord' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Batch.lean:175:0: 'KaryBatch.threshold_room' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Batch.lean:176:0: 'KaryBatch.multiplier_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Batch.lean:177:0: 'KaryBatch.safe_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Batch.lean:178:0: 'KaryBatch.last_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Batch.lean:179:0: 'KaryBatch.pure_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+✔ [9/65] Built KaryAlphabetic.Rearrangement (694ms)
+✔ [11/65] Built KaryAlphabetic.V6.Kraft (656ms)
+✔ [13/65] Built KaryAlphabetic.V6.Greedy (387ms)
+✔ [15/65] Built KaryAlphabetic.V6.Queue (572ms)
+✔ [17/65] Built KaryAlphabetic.V6.Order (629ms)
+✔ [19/65] Built KaryAlphabetic.Convexity (3.5s)
+✔ [21/65] Built KaryAlphabetic.Quadrangle (6.7s)
+✔ [23/65] Built KaryAlphabetic.EndToEnd (7.3s)
+✔ [25/65] Built KaryAlphabetic.V6.Kernel (678ms)
+✔ [27/65] Built KaryAlphabetic.V6.Eval (899ms)
+✔ [29/65] Built KaryAlphabetic.V6.Low (883ms)
+✔ [31/65] Built KaryAlphabetic.V6.Optimal (424ms)
+✔ [33/65] Built KaryAlphabetic.V6.Valley (351ms)
+✔ [35/65] Built KaryAlphabetic.V6.Feasible (933ms)
+✔ [37/65] Built KaryAlphabetic.V6.Shallow (2.1s)
+✔ [39/65] Built KaryAlphabetic.V6.High (632ms)
+✔ [41/65] Built KaryAlphabetic.V6.Pruning (360ms)
+✔ [43/65] Built KaryAlphabetic.V6.Curve (778ms)
+✔ [45/65] Built KaryAlphabetic.V6.Transfer (1.3s)
+✔ [47/65] Built KaryAlphabetic.V6.Witness (656ms)
+✔ [49/65] Built KaryAlphabetic.V6.Recovery (805ms)
+✔ [51/65] Built KaryAlphabetic.V6.Hull (4.3s)
+✔ [53/65] Built KaryAlphabetic.V6.FastOps (6.4s)
+✔ [55/65] Built KaryAlphabetic.V6.Summary (4.0s)
+✔ [57/65] Built KaryAlphabetic.V6.V6Algo (13s)
+✔ [59/65] Built KaryAlphabetic.V6.Complexity (4.0s)
+ℹ [61/65] Built KaryAlphabetic.V6.Audit (196ms)
+info: KaryAlphabetic/V6/Audit.lean:6:0: 'KaryAlphabetic.V6.Valley.greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:7:0: 'KaryAlphabetic.V6.Valley.huffman_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:8:0: 'KaryAlphabetic.V6.Valley.huffman_work' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:9:0: 'KaryAlphabetic.V6.Valley.ordered_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:10:0: 'KaryAlphabetic.V6.Valley.quick_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:11:0: 'KaryAlphabetic.V6.Valley.quick_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:12:0: 'KaryAlphabetic.V6.solveV6_eq_general' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:13:0: 'KaryAlphabetic.V6.solveGeneral_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:16:0: 'KaryAlphabetic.V6.solveV6_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:17:0: 'KaryAlphabetic.V6.solveV6_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:18:0: 'KaryAlphabetic.V6.solveV6_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:19:0: 'KaryAlphabetic.V6.evalV6Tree_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:20:0: 'KaryAlphabetic.V6.buildCTree_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:23:0: 'KaryAlphabetic.V6.bucketLowerHull_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:24:0: 'KaryAlphabetic.V6.bucketLowerHull_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:25:0: 'KaryAlphabetic.V6.bucketLowerHull_dominates' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:26:0: 'KaryAlphabetic.V6.sweepHull_get' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:27:0: 'KaryAlphabetic.V6.convStepH_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:28:0: 'KaryAlphabetic.V6.fastFinish_clean' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:29:0: 'KaryAlphabetic.V6.fastFillForced_clean' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:32:0: 'KaryAlphabetic.V6.lowerHull_dominates' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:33:0: 'KaryAlphabetic.V6.minkGo_compose_dominates' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:34:0: 'KaryAlphabetic.V6.interpHull_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:35:0: 'KaryAlphabetic.V6.leafSummary_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:36:0: 'KaryAlphabetic.V6.composeSummary_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:37:0: 'KaryAlphabetic.V6.pureSummary_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:38:0: 'KaryAlphabetic.V6.batchTable_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:39:0: 'KaryAlphabetic.V6.chunkExponent_fits' depends on axioms: [propext]
+info: KaryAlphabetic/V6/Audit.lean:42:0: 'KaryAlphabetic.V6.buildCTree_pops_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:43:0: 'KaryAlphabetic.V6.ratio_step_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:44:0: 'KaryAlphabetic.V6.validChain_to_potential_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:45:0: 'KaryAlphabetic.V6.chunks_potential_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:46:0: 'KaryAlphabetic.V6.chunks_potential_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:47:0: 'KaryAlphabetic.V6.chunks_weight_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:48:0: 'KaryAlphabetic.V6.split3_work_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:49:0: 'KaryAlphabetic.V6.chainInnerWork_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:50:0: 'KaryAlphabetic.V6.chainOuterWork_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:51:0: 'KaryAlphabetic.V6.evalChunksBudget_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:52:0: 'KaryAlphabetic.V6.global_hld_work_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:53:0: 'KaryAlphabetic.V6.global_v6_split3_work_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:54:0: 'KaryAlphabetic.V6.live_space_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:55:0: 'KaryAlphabetic.V6.v6_tree_work_nlogn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:56:0: 'KaryAlphabetic.V6.v6_total_work_nlogn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:57:0: 'KaryAlphabetic.V6.v6_live_space_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+✔ [63/65] Built KaryAlphabetic (157ms)
+Build completed successfully (65 jobs).
+
+LEAN_NUM_THREADS=2 lake env leanchecker --verbose KaryAlphabetic
+PASS, replayed all 31 project modules.
+
+Native solveV6, leanc -O2. Inputs from the Python tests. Output none is mapped to -1.
+verify_v6.py     26447/26447
+cross_paths.py       24/24
+stress.py           105/105
+check_valley.py     640/640
+Total             27216/27216
+
+k=3, native solveV6. Median of three calls for valley inputs, one call per longchain.
+Time excludes parsing and printing. Peak KiB includes the driver and input.
+equal 3 10001 ms 0.459 peakKiB 13572
+asc 3 10001 ms 0.445 peakKiB 13612
+valley 3 10001 ms 0.566 peakKiB 13616
+equal 3 50001 ms 2.233 peakKiB 19928
+asc 3 50001 ms 2.284 peakKiB 20312
+valley 3 50001 ms 2.564 peakKiB 20304
+equal 3 100001 ms 4.789 peakKiB 22232
+asc 3 100001 ms 4.987 peakKiB 27164
+valley 3 100001 ms 4.977 peakKiB 25172
+infeasible 3 100000 ms 0.372 peakKiB 22232
+longchain 3 10001 ms 1509.112 peakKiB 30320
+longchain 3 50001 ms 8217.169 peakKiB 57832
+longchain 3 100001 ms 17018.652 peakKiB 96092

@@ -1,0 +1,1634 @@
+﻿严格满 k 叉最优字母树与有序相邻合并
+V6 研究报告　｜　批量恢复森林代价与 O_k(n log n) 精确算法
+2026-12-20　｜　固定整数 k ≥ 3　｜　非负整数叶权　｜　求精确最优代价
+════════════════════════════════════════════════════════════════════
+
+一页结论
+
+  本文给出固定 k 时 O_k(n log(n+1)) 时间、O_k(n) 空间的精确算法推导及实现。
+  相比 V5，省去了逐点寻找支撑价格、分数级联索引，以及在每条重链上铺设多层网格。
+  它保留了最大权分治、带边界森林、权重比和按同余类分组的下凸包。
+
+  版本                       时间上界                  空间上界
+  V5 分数级联版本            O_k(n log⁴(n+2))          O_k(n log²(n+2))
+  V6 通用算法                O_k(n log(n+1))           O_k(n)
+  V6 单谷输入快速路径        O_k(n)                    O_k(n)
+
+  复杂度按精确整数加减、乘除、比较与数组访问的单位成本计。常数依赖 k。
+  输入权重若有 b 位，主要数的位长为 O_k(b+log(n+1))，位复杂度需另计。
+  这里要求每次恰合 k 个连续段。允许合 2 至 k 段、负权、k 随 n 增长的统一界，
+  以及同一时间界内输出整棵树或合并序列，均不在本结论内。
+
+  Lean 的 solveV6 与 Python 的 solve 均先判长度，再检测单谷，其余输入使用通用算法。
+  两者在组内都根据段尾容量将最大乘子取为 1、k 或 k²，跨组只传 Q=1。
+  Lean 已证明 solveV6 返回的代价在所有保持原叶序的严格满 k 叉树中最小。
+  求值程序返回 none 当且仅当无解。第 7.4 节列出工作量界、空间界及原生程序核对结果。
+
+  三叉情形的要点　旧方案对不同根数分别寻找支撑直线。本次先把一整段路径
+  表示成 x=Qm+δ，再把段尾的最优代价曲线与反射后的偏移曲线相加。只要把
+  同余条件和根数下界处理好，每个配对点都对应一片合法森林。一次从左到右
+  扫描就能恢复一段内所有目标值。第二节的新交换把三叉乘子限制在 1、3、9。
+  通过按子树大小安排计算次序，每层只保留当前需要的表，最后得到线性空间。
+
+  最短阅读路径　第三节给出短段为什么只需常数种乘子，第四节解释批量插值，
+  第五、六节给出如何调度和证明总成本。第七节记录测试和运行方法，附录含源码。
+
+一　问题与既有基础
+────────────────────────────────────────────────────────────────────
+
+设 a 是 n 个非负整数，n≥1。每次把相邻 k 堆合成一堆，费用是这些堆的总重。
+求最后合成一堆的最小费用。令 h=k−1。n 不等于 1 mod h 时无解，Python 返回 −1，Lean 返回 none。
+单堆费用为 0。每次合并给其所有叶子增加一层，故同样可以求固定叶序、每个内节点
+恰有 k 个孩子、最小化 Σ a_i d_i 的有序树。用 d_i 表示叶深时只在这里使用此记号。
+
+按最左最大权叶 p 将区间分成 A,p,B，递归得到最大笛卡尔树。这个树决定计算次序。
+在其节点 v，用 N_v、W_v、w_v 分别记区间叶数、总权重和最大叶权。令 F_v(l,m,r)
+为一片非空树组成的有序森林的最低代价，这片森林先有 l 个初始深度为 1 的根，
+再有 m 个初始深度为 0 的根，最后 r 个初始深度为 1 的根。每个根还可以往下生长。
+s=(l,r)，0≤l,r≤h。F_v(s,m) 为同一记法，纯中间状态记为 s=0。
+可行条件为 1≤l+m+r≤N_v 且 N_v≡l+m+r (mod h)。充足性由反复展开最后一棵树得到。
+空区间只允许零根。非法位置取 +∞。最终返回 F_root(0,1,0)。
+
+以下两个事实分别见 Lean 工程的 Quadrangle.lean 和 EndToEnd.lean。
+
+  A. 固定 v,s 后，有限的 m 位于一个连续的步长 h 格点区间，且
+        2F_v(s,m) ≤ F_v(s,m−h)+F_v(s,m+h)。
+     把森林写成分界点路径。每条边的成本为对应区间的最优单树代价，另加首 l 棵与
+     末 r 棵的总叶权。定理 optCost_bounded_forest_step_h_convex 把相差 2h 条边
+     的两条可行路径重组成两条中间长度路径，总成本不增。重编号局部区间为 [0,N_v)，
+     将两条原路径取到最优，重组后每条边放最优单树，立即得到上述不等式。
+     对任意相邻的不同余数不使用凸性。
+
+  B. cartesian_dp_exact 给出五项精确递推。记 W=W_v，w=w_v，只取合法项的最小值。
+     (a) W+F_v(0,km+l+r,0)。
+     (b) F_A(l,i,0)+F_B(0,j,r)，i+j=m−1。
+     (c) w+F_A(l,i,t)+F_B(h−t,j,r)，i+j=m−1，0≤t≤h。
+     (d) w+F_A(t,0,0)+F_B(l−1−t,m,r)，0≤t<l。
+     (e) w+F_A(l,m,t)+F_B(0,0,r−1−t)，0≤t<r。
+     (a) 把所有 m 个中间根同时展开。其余项分别让 p 是中间单叶、中间根的直接孩子、
+     左边界单叶、右边界单叶。m=0 时 (a) 已包含全部可能。
+
+直接计算 m≤M 时，(b)(c) 对每对固定边界用两条凸序列做最小加卷积。分别从第一个
+有限点开始，依次取两侧尚未使用的最小相邻差。每个点所用的差分数量固定，取全体
+最小的那些差分能选成两条前缀，所以归并精确。(d)(e) 逐行计算。(a) 按 m 从大到小
+处理，超出 M 的引用是否需要，见第五节。直接计算共 O_k(M+1)。
+
+二　两个与权重比有关的判据
+────────────────────────────────────────────────────────────────────
+
+令 R_v=⌊W_v/w_v⌋。全零非空区间取 R_v=1，空区间取 0。总有 R_v≤N_v。
+
+引理 1　若 R_v>km+2h，(a) 能取到最优值。
+
+  假设最优森林中存在中间单叶 x。任取深度 1 的内节点 U，选离 U 最近的这样的 x，
+  让它们之间没有别的中间单叶。展开两者间涉及的连续中间内根到深度 1，必要时
+  包括与 U 同侧的边界槽。将 x 降到深度 1 的相应位置，并把 U 换成它的 k 个孩子。
+  在深度 1 净增 k 个槽。保留原来的边界槽数，其他位置按顺序每 k 个重组成一个根。
+  中间根数恢复，叶序保持，总费用变化是 a_x−W(U)。这是 V4 的局部重排。
+  所以每个深度 1 内节点重至多 w_v，深度 1 单叶也有此界。每个中间根重至多 k w_v。
+  得 W_v≤(km+l+r)w_v，矛盾。没有中间单叶即可取 (a)。全零可行时费用直接为 0。
+
+引理 2　若 m>R_v，存在一个以 (b)–(e) 开始的最优解。
+
+  令 w_v>0，选一片使 p 深度最小的最优森林。若 p 在深度 0 或 1，已经得到所需转移。
+  否则令 U 为深度 1 处含 p 的内节点。若有中间单叶 x，按引理 1 选最近的 x 重排。
+  因 W(U)≥w_v≥a_x，费用不升，p 上升一层，与选择矛盾。故所有中间根均为内根。
+
+  现在 W_v < (R_v+1) w_v ≤ m w_v，中间必有一个根 T 重量严格小于 w_v。
+  T 不含 p。把全部中间内根摊平至深度 1，得到 l+km+r 个有序槽。U 占据其中一槽，
+  可能在边界上，也可能在某个中间根下。T 的 k 个孩子占另一段连续的 k 个槽。
+  用一个新的深度 1 内节点把这 k 个孩子合在一起，同时用 U 的 k 个孩子替换 U。
+  槽数一减一增保持不变。仍留出前 l 槽与末 r 槽，剩下的按顺序每 k 槽组成一个根。
+  被重组到哪个中间根或边界都不影响深度 1 处的槽成本。叶序保持，总费用变化为
+  W(T)−W(U)<0，矛盾。全零时 p 为最左叶，给它第一个槽，其余必要的扩展放在其他槽。
+  此处 m≥2，必有其他槽。
+
+  这次交换只需找到一棵轻树。初稿把 k 棵完整的中间树合并，得到的充分条件是
+  m≥k(R_v+2)。改为在深度 1 交换后，门槛降为 m>R_v。等号一般不可加入。
+  例如 k=3，a=[0,0,1,0,0]，l=r=0，m=R_v=1。五叶树只能有一个内部孩子。
+  中间第 3 叶无论如何都在这个孩子下，深度为 2，(b)–(e) 均不可行。
+
+选择最优路径时，凡达到引理 2 的阈值就优先不展开。后面均沿用这个选择规则。
+它给出两个直接后果。
+
+  • 一次被选择的展开必有 m≤R_v，所以紧接展开的根数 ≤kR_v+2h。
+  • 若某段所有节点 R_v≤P，且段内最后一次展开已经发生，此后只有向重孩子的扣减，
+    段尾中间根数不超过 kP+2h。
+
+三　重链、分组和常数乘子
+────────────────────────────────────────────────────────────────────
+
+每个笛卡尔节点选叶数较大的孩子为重孩子，另一侧为轻孩子，同大时选左。
+根和所有非空轻孩子各开一条重链。以下在一条链 v_0,...,v_{p−1} 上讨论，v_p 记空。
+记 N=N_0，d_i=N_i−N_{i+1}=1+轻侧叶数。d_i≥1 且 Σd_i=N。区间 [i,j)
+代表从 v_i 走到 v_j 但不处理 v_j 的一段，记 D=Σ_{i≤t<j}d_t，P=max R_t。
+本节的 d_i 是链上删除的叶数。
+
+在根数足够大时，(b)–(e) 的每一步都可写作
+  (s,m) → (u,m−e)，费用 c，0≤e≤d_i。
+(b)(c) 有 e=1+轻侧中间根数。(d)(e) 中由重侧承接 m 时 e=0，若由轻侧承接则
+要求 m≤d_i−1。只要段的入口 m>D，沿途当前根数始终大于余下 d 之和，故后一项
+不可能。程序 transitions 逐项列出轻侧可行的状态与代价。展开步则为
+  (s,m) → (0,km+l+r)，费用 W_v。
+因此每条形式路径有段尾坐标 x=Qm+δ，Q 为 k 的非负整数次幂，且
+  −QD ≤ δ ≤ 2(Q−1)。
+前缀亦满足对应界。负偏移最多放大 Q 倍，正偏移至多 2h(1+k+...+k^(t−1))。
+
+3.1 分组规则
+
+从还未分组的第一个节点 i 开始，r=R_i。尽可能向右取最长的非空连续段，要求
+  8kD≤r，且段内每个 R_t≤2r。
+若连第一点都放不下，就单列该点。长度等于 1 的组全部使用直接法。
+对含两个或更多节点的组，令
+  T=⌈(r−2h)/k⌉。
+由于 r≥8kD，有 T≥8D−1，所以 T>2D+2。对于 m<T，引理 1 强制展开。
+将 m≥T 的所有行批量求出后，较小 m 按降序直接展开即可。
+
+3.2 多节点组的乘子为何只需 1,k,k²
+
+取 m≥T。若有展开，考虑最后一次展开前的乘子 q 和当前根数 m'。由前缀偏移界
+和引理 2，
+  q(T−D) ≤ m' ≤ 2r。
+用 r≤kT+2h 和 T≥8D−1≥3D+4 得
+  2r+2 ≤ 2kT+4k−2 < 3k(T−D) ≤ k²(T−D)。
+所以 q<k²。q 是 k 的幂，最后一次展开后的乘子 Q=kq≤k²。
+若完全不展开则 Q=1。由此得到一条最优路径的常数上界。可以保留更多非最优候选。
+
+3.3 跨组时只须传递 Q=1 的表
+
+定义
+  U(I)=2D+kP+2h。
+当入口 m>U(I)，任意前缀最多扣 D，当前值大于 P。由引理 2 可始终不展开，
+因此跨组补高行只需 Q=1。若有展开，段尾最优见证落在 U(I) 内，由第二节的后果可知。
+U 对子段单调不增。这两个事实使父段无需把所有大乘子传给更长的段。
+
+四　批量求出所有根数的精确值
+────────────────────────────────────────────────────────────────────
+
+4.1 压缩路径
+
+固定一个组内允许的最大乘子 K，K 是不超过 k² 的 k 幂。路径按入口状态 s、出口
+状态 u、实际乘子 Q 和偏移 δ 对 Kh 的余数分类。每一类是 (δ,c) 点集，c 为累计费用。
+保留下凸包顶点，按横坐标递增。同横坐标只留最低点，中间共线点可删去。
+
+单边先枚举连续展开至多 log_k K 次，再接一个不展开的向下转移。段尾节点本身不处理。
+两段先 A 后 B，若中间状态匹配，则
+  Q=Q_A Q_B，δ=Q_B δ_A+δ_B，c=c_A+c_B。
+舍去 Q>K。每对类别先把 A 的横坐标乘 Q_B，再求两条下边界的 Minkowski 和。
+将边向量按斜率非减归并就得到和的下边界。斜率相等时先取任意一条，同线冗余点稍后删去。
+对各来源的并集再取下凸包。
+
+为什么没有丢失答案？横坐标正缩放、横坐标取负、平移都保持下边界信息。对任意实数
+λ，最小化 c+λδ 只需要下凸包。两个独立集合相加时，对同一线性目标可分别取最小再相加。
+合并来源取小，亦不改变最小值。中间删点只在相同状态、乘子、余数内进行，余数经上述
+整系数运算保持，后续匹配条件不会丢失。故压缩结果准确代表所有形式路径的下边界。
+每个保留顶点也来自至少一条真实的形式路径。是否可在指定根数执行，留到下一步校验。
+
+4.2 用一条下边界取代逐点价格搜索
+
+设待求的是 F_i(s,m) 在 [S,M] 内全部合法格点，S>2D+2。取 M≥min(N_i,U(I))，
+段尾表已给到 min(M,N_j)。
+多节点组取 S=T，跨组补高行时 S=U+1，后者只需 Q=1。设 m₀ 为首个合法格点。
+若没有合法格点则跳过。对每一类路径取偏移代表 δ₀，枚举以下所有合法的段尾根数 x。
+  Q(S−D) ≤ x ≤ min(Q(M+2),M,N_j−l_u−r_u)，
+  x ≡ Qm₀+δ₀ (mod Qh)。
+若这个余数与出口状态自己的合法余数不符，直接略过。
+同类偏移都同余于 δ₀ mod Qh，因为 Q 整除 K。由森林凸性，采样的段尾费用仍然离散凸。
+
+现在暂时允许每条路径与此类的每个 x 配对。配对生成的点为
+  y=(x−δ)/Q，z=c+F_j(u,x)。
+事实上 y 是整数，且 y≡m₀ (mod h)。尤其重要的是，与每个偏移任意配对后仍有
+  y ≥ S−D−2 > D。
+所以每个形式路径都可从该 y 执行。向下扣减不会耗尽剩余中间根，反向从可行的段尾
+森林逐步装回轻侧和枢轴，或按 (a) 把中间槽每 k 个重新成组，必得到合法的入口森林。
+于是全部点都满足 z≥F_i(s,y)，包括 y 落到目标区间外的点。
+
+另一方面，对 [S,M] 每个目标 m，第三节保证存在一条符合乘子限制的最优见证。
+它的真实出口 x=Qm+δ 满足上述界。没有展开时 x≤m≤M，有展开时由段尾上界
+x≤U(I)，若 M 因叶数被截断，则 x≤N_j≤N_i=M。故未压缩点集含 (m,F_i(s,m))。
+
+在步长 h 的格点之间线性延拓 F_i。延拓后仍是凸函数。每个候选点在图像上或上面，
+所以任意两点间的弦也在图像上或上面。又因为每个目标有紧见证，下凸包在每个目标
+格点精确等于 F_i。先对路径横坐标取负，再与 (x,F_j(u,x)) 求 Minkowski 和，
+横坐标除以 Q，再对所有类别求下凸包，按 4.1 可直接用压缩表。用两个相邻顶点
+(y₁,z₁)、(y₂,z₂) 插值时有
+  F_i(s,m) = ((y₂−m)z₁+(m−y₁)z₂)/(y₂−y₁)。
+分母整除分子，Python 用 divmod 核对余数为零。这里未假设固定 Q 的原始偏移费用表凸。
+
+4.3 为什么一整段只需线性工作
+
+形式路径偏移范围长度 O_k(D+1)。起终状态、乘子和余数组数只依赖 k。每个组的表
+按整数横坐标放入桶，扫描后用栈求下凸包，每点至多入栈、出栈一次。一次拼接花费
+O_k(D+1)。段尾表最多扫描 O_k(M+1) 个值。Minkowski 和只归并两条下边界，避免
+两表做笛卡尔积。入口横坐标最大不超过 M+D，批量恢复总计 O_k(D+M+1)。
+kary_v6.py 中的 lower、mink、compose、batch 对应这些步骤。所有斜率均以整数
+交叉乘法比较，无浮点近似。无解位置的 +∞ 只用于判断，不参与大整数算术。
+
+五　没有多层网格的调度
+────────────────────────────────────────────────────────────────────
+
+5.1 建两种平衡分解
+
+组内按 d_i 加权。组外的原子是一整个组，权重取
+  b_G = max(D_G, ⌈P_G/(8k)⌉)。
+段 I 所含各组的 b_G 之和记 B_I，故 D_I≤B_I，P_I≤8k B_I，U(I)=O_k(B_I)。
+两种分解均取包含总权中位位置的单个原子，依次分为它左侧、该原子、它右侧，
+忽略空段。左右各至多一半总重，中间项直接为叶子，故不会在偏重原子上退化。
+
+5.2 递归不变量与伪代码
+
+Eval(I,M) 的输入为段 I=[i,j) 与已知的段尾表 F_j，已知到 min(M,N_j)。
+把 M 截到 N_i。保证 M≥min(N_i,U(I))。输出 F_i 到 M，必要时附带 I 的无展开摘要。
+
+  单节点组
+    两个孩子都有足够的低行。第一个孩子是轻侧或重侧，按原左右方向传给直接递推。
+    先求所有非展开项至 M，再按 m 降序补展开项。可忽略指向 M 以上的展开，
+    因为任何必需的展开都不会超过 U，且实际可行行不会大于 N_i。
+    若上层需要，再用轻侧表生成无展开摘要。
+
+  多节点组
+    在组内平衡树上合并路径摘要，每一级都采用同一个模数 Kh。
+    K 取满足 K(T−D)≤min(M,N_j) 的最大允许 k 幂，封顶 k²。
+    这是安全的，因为乘子为 Q 的任何见证都满足 Q(T−D)≤x。
+    按第四节一次恢复 T..M。余下 0..T−1 自大到小直接展开，展开后的根数大于
+    当前 m 且不会超过容量。若上层需要，取 Q=1 的项，再把各余数合并到模 h。
+
+  内部段
+    U=U(I)。先以段尾为当前表，把每个子段自右向左调用一次，
+    输入上限均为 min(N_i,U)。把返回的表立即用作左邻的段尾。
+    如 M>U 或上层要求无展开摘要，按从左至右的作用顺序合成 Q=1 的摘要。
+    若 M>U，用本段原有的段尾表和合成摘要，仅批量补 U+1..M。
+    返回低行和新高行。未要求的摘要立即释放。
+
+  子段 I' 的 D 和 P 均不大于 I，故 U(I')≤U(I)。每一步都满足输入不变量。
+  根调用取链首叶数 N，链末为空。轻子树的整链先求完，保证轻侧表可全用。
+  归纳可知每段返回的每个已物化格点均精确，最终根状态给出严格满 k 叉最优代价。
+
+六　为什么两层分解合计 O_k(n log n)
+────────────────────────────────────────────────────────────────────
+
+只说每条重链各花 O(N log N) 会多算一重对数。这里给出全树计费。
+
+6.1 分组权重会不会膨胀
+
+固定一条链，链首叶数 N。定义整数势函数，t=⌈log₂ N⌉，
+  P_t(x)=x+Σ_{j=0}^{t−1} min(x,2^j)。
+本节 P_t 带下标 t、以 x 为参数，和前面的段内最大权比 P 区分。
+它单调、次可加且 P_t(cx)≤cP_t(x)（c 为非负整数）。
+对 1≤x≤N，有 P_t(x)=Θ(x(1+log₂(N/x)))，因为小于 x 的各次幂之和小于 2x，
+剩余各项等于 x。以下计费同时适用于 t=0，此时 P_0(x)=x。
+
+  对任意 x，P_t(2x)−P_t(x)≥x。另有 2P_t(x)−P_t(2x)≤4x，
+  因为只有 2^j<2x 的项才可能有损失，且它们总和小于等于 4x。
+  所以若 y≥2x，则 P_t(x)≤5(P_t(y)−P_t(x))。
+
+一条重边删除 d_i 个叶子，删去的总权至多 d_i w_i，重孩子的最大叶权不增。
+故 R_i≤R_{i+1}+d_i。取整时 d_i 为整数，全零和尾端情形也成立。
+势函数下降量至多 P_t(d_i)。链末 R=0，所有正上升量之和不超过所有下降量之和。
+
+现在令 r 为一组起点的 R。组内 P_G≤2r，故 P_t(b_G)≤P_t(D_G)+2P_t(r)。
+按停止原因分摊后面一项。
+
+  1. 第一节点放不下，则 r<8k d_i，直接由 d_i 付费。
+  2. 否则若加入下一节点会超过长度预算，有 r<8k(D_G+d_j)，j 为下一组首点。
+     由次可加性用本组与下一节点付费。各 d_i 至多被本组和前组引用。
+  3. 否则由权比跳跃停止，有 R_j>2r。P_t(r) 至多是从 i 到 j 的正上升量的五倍。
+     这些起点至下一起点所经过的边互不重叠。所有跳跃共用 O(ΣP_t(d_i)) 即可支付。
+
+满足长度预算的组不可能吃到链末，因为剩余总 d 为 N_i≥r>r/(8k)。
+三种情形已经穷尽。故
+  Σ_G P_t(b_G)=O_k(Σ_i P_t(d_i))，另将同一计费过程取 t=0，即得 Σ_G b_G=O_k(N)。
+
+6.2 递归节点上的工作量
+
+加权中位分解中，权重为 b 的原子处在总重 B 的树里，经过 O(1+log₂(B/b)) 层。
+每次向左右子段走质量至少减半，落在中间单个原子时立即停止。
+外层每个父段以其 U 给最多三个孩子分配前缀，U=O_k(B_I)，链首另用 N。
+因此把一次调用的 M 记到父段，就得到外层总时间
+  O_k(N + Σ_G b_G(1+log₂((Σ b)/b_G))) = O_k(Σ_i P_t(d_i))。
+组内分解每个节点的拼接代价与 d 之和成正比，所有组内合计至多
+  O_k(Σ_i d_i(1+log₂(N/d_i))) = O_k(Σ_i P_t(d_i))。
+每个组只建立一次内部摘要，外层只传递 Q=1。建立分组、扫描中位点和找段内最大值
+也由相同预算覆盖。所有常数在固定 k 时不随 n 变化。
+
+6.3 全部重链的对数相消
+
+链首的 N 之和 O(n log(n+1))，因为每个叶子至多走过 log₂ n 条轻边。
+需要进一步控制的部分精确写成
+  Σ链 Σ_i d_i log₂(N/d_i) = Σ链 N log₂ N − Σ所有节点 d_i log₂ d_i。
+除全局根以外，每个链首都是某个唯一轻孩子，设其大小为 s，对应父节点的 d_i=s+1。
+因此每个非根的正项 s log₂ s 都由唯一负项 (s+1)log₂(s+1) 覆盖，余量至多 n log₂ n。
+合并即得总时间 O_k(n log(n+1))。
+
+6.4 空间
+
+对一条链，已处理兄弟的表与摘要由右向左消费，递归路径上的待留容量按父质量收费。
+左右子段至多半重，中位原子是叶子，故同一时刻同时存活的表与摘要共 O_k(N)。
+组内拼接也在同一几何预算内。已完成但尚未消费的其他链首对应不交的笛卡尔子树，
+总叶数至多 n。全局树、栈与下标数组线性，合计 O_k(n) 个数值单元。
+Python 实现只把状态、乘子、余数等固定 k 的有界组合用作字典键，可改成直接寻址。
+空间界针对求值过程，不包括用户自行在审计回调中复制保存的历史表。
+
+七　实现、测试与形式化验证
+────────────────────────────────────────────────────────────────────
+
+7.1 单谷快速路径
+
+Python 和 Lean 均默认检测单谷。若权重先非增后非减，从谷底向两边取较小的下一个叶权，
+平局在当前区间边界择一。这样每个已选叶子前缀一定连续，不能任意重排同权叶子。
+无序满 k 叉 Huffman 的最优深度按从大到小分给上述从轻到重的叶子，总代价保持最优。
+最深叶构成连续段，数目为 k 的倍数。从左到右每 k 片缩为一个上一层节点。
+它们与原来上一层的叶子仍构成连续段。对最大深度归纳，得到保持原序的满 k 叉树。
+因此有序下界可达。取两边的叶权流和已合并节点的先进先出队列，每次取最小的 k 项，
+合并重量非减，队列始终有序。对固定 k 耗时 O_k(n)，空间 O(n)。
+Lean 将两臂归并为有序叶权流，再与合并队列比较。队列只在前栈为空时翻转后栈，
+每个入队元素至多被翻转一次。设合并次数为 r=⌊n/(k−1)⌋。取出和累加各 kr 次，
+入队 r 次，翻转的元素总数至多 r。huffman_work 证明这四项之和至多 4n。
+quick_complete 覆盖所有非增前缀与非减后缀的拼接，包括平台、等权和单调序列。
+
+7.2 实测结果
+
+  verify_v6.py　关闭单谷捷径，26,447 组根代价核对，零差异。
+    25,692 组小规模穷举、595 组随机数据、7 组不可行长度、144 组对抗、
+    9 组较大输入。最后 9 组用同余窗口 DP，其他可行输入用无窗口三次方区间 DP。
+    其中选取部分输入，另以不使用笛卡尔递推的区间路径法重算 5,987 张前缀表，
+    逐项核对 3,572,409 个位置，包含不可行项。三叉最大候选乘子达到 9。
+    实际插值 901,470 次，强制展开 322,612 次，跨组批量调用 6,299 次。
+
+  stress.py　105 组，k=3..7，最大 721 叶。用同余窗口区间 DP 核对。左右方向变化，
+    其中 70 组夹杂轻子树，11 组同时触发两类批量计算。全部通过。
+  cross_paths.py　另做 24 组专项输入，外部大权重和内部等权段并存，最大 561 叶。
+    24 组都同时触发两种批量计算，和无窗口三次方 DP 一致。
+  check_valley.py　另做 640 组单谷随机输入，k=3..10，结果同时等于独立区间 DP
+    和无序 Huffman 的代价。额外测试到 100,001 叶，大规模单谷只和 Huffman 核对。
+
+  check_rules.py　独立构造区间路径表，在 8,802 个实例中逐项枚举 (b)–(e) 的所有切分。
+    169,476 个 m>R 的合法状态都能跳过 (a)，其中 35,898 个恰在 m=R+1。
+    另核对引理 1 的 3,558 个可展开状态。全部通过。该测试不调用 V6 求解器。
+
+  verify_v6、stress、cross_paths 三组通用算法测试合计 26,576 次。此处按调用计数，未跨测试去重。
+  验证代码对不可行状态单独处理。V6 还修复了向无解标记 +∞ 加超大整数引起
+  OverflowError 的问题。随机测试含 1536 位整数。
+
+7.3 Python 历史实测，单位为秒
+
+  WSL Linux x86_64，Python 3.14.4（未带 -O，所有运行期 assert 全量启用）。
+  V5 数值取自历史记录。V5 和三次方 DP 为单次，V6 小样本为三次中位数。本表先禁用单谷特例，观察通用机制。
+  Python 将终端采样压成严格下凸包，按 (u,Q,余数) 合并重复类别。Q=1 时直接使用
+  整数坐标。finish 仅在 m≤R_v 时检查展开项。
+
+  输入，k=3                    V5           V6 通用（优化前）   V6 通用（优化后）   三次方 DP
+  101 叶，递增               7.053728          0.010788            0.008388        0.003179
+  101 叶，等权               1.775358          0.012870            0.008219        0.002467
+  101 叶，随机               0.009361          0.004369            0.004808        0.003117
+
+  8,001 叶，V6 通用单次（同机，use_valley=False，全断言开启）
+    递增  16.853802 → 7.458893（2.26× 加速）
+    等权   6.639806 → 2.817741（2.36× 加速）
+    随机   0.757287 → 0.679936（1.11× 加速）
+    梳状  15.154117 → 7.678753（1.97× 加速）
+  n = 4,001 → 8,001 规模翻倍耗时比：递增 2.35×、等权 1.92×、随机 1.98×、梳状 2.34×。
+  启用默认单谷特例后，8,001 叶递增、等权、V 形分别为 0.0017170、0.0015702、0.0016164（五次中位数）；
+  100,001 叶分别为 0.0224966、0.0201699、0.0224684。
+  小输入上简单区间 DP 仍可能更快。大样本用于观察运行成本，不替代渐近与正确性证明。
+
+7.4 Lean 4 证明与原生程序核对
+
+  从输入到最优代价
+
+  solveGeneral 以建树、重链分解、组内摘要和跨组批量回填计算根状态。
+  solveV6 先排除不可行长度，单谷走双队列，其余调用 solveGeneral。对所有 k≥3，
+  solveV6_eq_general 证明两个入口的结果相同。solveV6_correct 给出
+
+    solveV6 xs k = some c  ↔  Best xs k c。
+
+  Best 同时要求存在一棵叶序为 xs 的满 k 叉树实现 c，且任意同叶序满 k 叉树的
+  合并费和加权深度都至少为 c。solveV6_none 与 solveV6_length 分别给出无解的
+  树语义和长度判据。单谷证明见 Kraft、Greedy、Queue、Order 和 Valley 五个模块。
+
+  两种实现的成本
+
+  令 H=1+⌈log₂ n⌉。在 solveGeneral 使用的笛卡尔树上，v6_total_work_nlogn 给出
+
+    组内加权分拆总量    v6InnerWork       ≤ 8 n H
+    组间加权分拆总量    v6OuterWork       ≤ 176 n H
+    前缀请求总量        v6PrefixBudget    ≤ (2+528(8k²+2k+1)) n H
+
+  前缀预算按每次请求的 M+1 收费，子调用使用 min(U,N_i)。v6_live_space_linear
+  证明沿轻子树调用路径的子树规模之和至多 2n。第 4.3、6.2 和 6.4 节把局部循环、
+  数组长度和表的存活期计入这些预算，得到固定 k 的总时间和空间界。
+
+  组内先由 chunkExponent 确定 e。若 k^(e+1)(T−D)>min(M,N_j)，任何更大乘子
+  都无法到达合法段尾行。Fits.trim 将此条件用于最优见证，batchTable_exact
+  证明裁剪后仍能恢复每个目标。两段路径拼接时，第二段余数由
+  rem₂=(rem−Q₂ rem₁) mod (k^e h) 直接计算。
+
+  Lean 的 MemSummary 用 k⁴(e+1)k^e h 个数组槽。Python 用稀疏字典，合并重复
+  类别并复用终端采样。固定 k 时两版的渐近界相同，实际耗时受 k 和数据分布影响。
+
+  验证记录
+
+  Lean 4.37.1 空缓存构建完成 65 项，零警告。leanchecker 重放全部 31 个模块。
+  56 次公理检查仅涉及 propext、Classical.choice 与 Quot.sound。
+  将第 7.2 节的 26,576 个通用测试输入和 640 个单谷输入送入原生 solveV6，
+  27,216 次返回值均与 Python 及区间 DP 一致。两版的无解标记在比较前统一为 −1。
+
+  在 WSL x86_64 上使用 leanc -O2。下表为三叉原生求值的三次中位数，单位毫秒，
+  计时从完成输入解析后开始，到求值返回时结束。第 7.3 节为另一次 Python 测量。
+
+    叶数              等权          递增          单谷
+    10,001           0.459         0.445         0.566
+    50,001           2.233         2.284         2.564
+    100,001          4.789         4.987         4.977
+
+  三列分别取 1、i、|i−⌊n/3⌋|，i 从 0 开始。另取 n−2 个零后接 1、0，
+  强制经过非单谷长链。100,001 叶返回 1，单次耗时 17.02 秒，进程峰值 96,092 KiB。
+
+7.5 文件与命令
+
+  仅求值可直接使用 v6/kary_v6.py，Python 3.10 以上，只依赖标准库。
+  从压缩包根目录执行以下命令。不要带 -O，避免禁用验证断言。
+
+    echo "6 6 1 10 1 6 6" | python3 v6/kary_v6.py 3
+    python3 v6/verify_v6.py
+    python3 v6/stress.py
+    python3 v6/cross_paths.py
+    python3 v6/check_rules.py
+    python3 v6/check_valley.py
+    python3 v6/bench_v6.py
+
+  第一行应输出 62。导入方式为 from v6.kary_v6 import solve。
+  solve(a,k) 默认检测单谷，solve(a,k,use_valley=False) 强制使用通用求值。
+  传入空字典 stats 可观察分支计数。审计回调是内部测试接口，会收到正在复用的前缀表。
+
+    cd lean_proof
+    lake build
+    LEAN_NUM_THREADS=2 lake env leanchecker --verbose KaryAlphabetic
+
+  lean_proof/README.md 包含 Lean 调用示例和定理索引。附录 A 收录核验记录，
+  附录 B 收录 Python 源码以及 Batch.lean、Potential.lean。
+
+════════════════════════════════════════════════════════════════════
+附录 A　实测与 Lean 4 审计记录
+════════════════════════════════════════════════════════════════════
+
+verify.log
+PASS {'exhaustive': 25692, 'all': 26447, 'max_n': 621, 'max_Q_ternary': 9, 'max_Q': 9, 'valley_crosscheck': 1615, 'cells': 3572409, 'prefixes': 5987, 'random': 595, 'infeasible': 7, 'adversarial': 144, 'window': 9} {'chains': 86256, 'outer_batches': 6299, 'chunks': 2100, 'batch_rows': 2248688, 'forced': 322612, 'interpolated': 901470, 'inner_work': 29166, 'outer_work': 1139850, 'prefix_budget': 4602254, 'valley': 0}
+
+stress.log
+PASS {'total': 105, 'both': 11, 'left_right_with_light': 70, 'max_q': 25, 'max_n': 721} {'chains': 9569, 'outer_batches': 12626, 'chunks': 1400, 'batch_rows': 4708475, 'forced': 215909, 'interpolated': 191752, 'inner_work': 48764, 'outer_work': 507988, 'prefix_budget': 6527014, 'valley': 0}
+
+cross.log
+PASS {'both': 24, 'outer': 2709, 'inner': 529, 'max_n': 561}
+
+rules.log
+PASS {'instances': 8802, 'pure': 169476, 'at_R_plus_one': 35898, 'old_would_allow_expansion': 152504, 'forced': 3558}
+
+valley.log
+PASS valley vs cubic and ordinary Huffman: 640
+ascending 101 21003 0.0000327
+uniform 101 434 0.0000473
+V 101 3674 0.0000314
+ascending 8001 257892418 0.0017170
+uniform 8001 66168 0.0015702
+V 8001 47537861 0.0016164
+ascending 100001 51678607267 0.0224966
+uniform 100001 1061438 0.0201699
+V 100001 9538613377 0.0224684
+
+bench.log
+3.14.4 Linux x86_64
+case n answer v6_seconds_median3 v5_seconds_single cubic_seconds_single
+ascending 51 4578 0.002520 0.542341 0.000538
+uniform 51 189 0.002844 0.199759 0.000394
+random 51 9393497 0.001954 0.002569 0.000473
+ascending 81 12933 0.005132 3.035760 0.001905
+uniform 81 324 0.006012 0.912627 0.001410
+random 81 15724725 0.003389 0.005941 0.001792
+ascending 101 21003 0.008388 7.053728 0.003179
+uniform 101 434 0.008219 1.775358 0.002467
+random 101 20330476 0.004808 0.009361 0.003117
+case n answer v6_seconds_single outer_batches batch_rows prefix_budget
+ascending 501 695578 0.146822 0 80500 42403
+uniform 501 2892 0.090207 0 35125 20932
+random 501 138635522 0.028946 0 0 9741
+comb 501 1393145628 0.141381 0 65276 43783
+ascending 1001 3083263 0.409518 0 173303 82597
+uniform 1001 6414 0.254982 0 71498 40926
+random 1001 315821028 0.065673 0 1249 21274
+comb 1001 3143548195 0.403554 0 161250 85997
+ascending 2001 13637265 1.170002 0 357083 162586
+uniform 2001 13914 0.631920 0 144391 80262
+random 2001 675773440 0.138931 0 0 45166
+comb 2001 6913949576 1.115787 0 346800 168703
+ascending 4001 59334419 3.173120 0 719954 319662
+uniform 4001 30728 1.467188 0 289037 160562
+random 4001 1535652201 0.343124 0 0 106920
+comb 4001 14899415675 3.278053 0 714659 329005
+ascending 8001 257892418 7.458893 0 1442941 630640
+uniform 8001 66168 2.817741 0 577457 320548
+random 8001 3281159629 0.679936 0 0 224124
+comb 8001 32627682878 7.678753 0 1442496 646344
+
+lean_e2e.log
+Lean 4.37.1, clean build, x86_64 Linux
+✔ [3/65] Built KaryAlphabetic.Basic (750ms)
+ℹ [5/65] Built KaryAlphabetic.V6.Potential (779ms)
+info: KaryAlphabetic/V6/Potential.lean:125:0: 'KaryPotential.subadd' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Potential.lean:126:0: 'KaryPotential.scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Potential.lean:127:0: 'KaryPotential.charge_rise' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Potential.lean:128:0: 'KaryPotential.pay_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Potential.lean:129:0: 'KaryPotential.telescoping' depends on axioms: [propext, Classical.choice, Quot.sound]
+ℹ [7/65] Built KaryAlphabetic.V6.Batch (981ms)
+info: KaryAlphabetic/V6/Batch.lean:173:0: 'KaryBatch.cheap_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Batch.lean:174:0: 'KaryBatch.exact_chord' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Batch.lean:175:0: 'KaryBatch.threshold_room' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Batch.lean:176:0: 'KaryBatch.multiplier_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Batch.lean:177:0: 'KaryBatch.safe_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Batch.lean:178:0: 'KaryBatch.last_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Batch.lean:179:0: 'KaryBatch.pure_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+✔ [9/65] Built KaryAlphabetic.Rearrangement (694ms)
+✔ [11/65] Built KaryAlphabetic.V6.Kraft (656ms)
+✔ [13/65] Built KaryAlphabetic.V6.Greedy (387ms)
+✔ [15/65] Built KaryAlphabetic.V6.Queue (572ms)
+✔ [17/65] Built KaryAlphabetic.V6.Order (629ms)
+✔ [19/65] Built KaryAlphabetic.Convexity (3.5s)
+✔ [21/65] Built KaryAlphabetic.Quadrangle (6.7s)
+✔ [23/65] Built KaryAlphabetic.EndToEnd (7.3s)
+✔ [25/65] Built KaryAlphabetic.V6.Kernel (678ms)
+✔ [27/65] Built KaryAlphabetic.V6.Eval (899ms)
+✔ [29/65] Built KaryAlphabetic.V6.Low (883ms)
+✔ [31/65] Built KaryAlphabetic.V6.Optimal (424ms)
+✔ [33/65] Built KaryAlphabetic.V6.Valley (351ms)
+✔ [35/65] Built KaryAlphabetic.V6.Feasible (933ms)
+✔ [37/65] Built KaryAlphabetic.V6.Shallow (2.1s)
+✔ [39/65] Built KaryAlphabetic.V6.High (632ms)
+✔ [41/65] Built KaryAlphabetic.V6.Pruning (360ms)
+✔ [43/65] Built KaryAlphabetic.V6.Curve (778ms)
+✔ [45/65] Built KaryAlphabetic.V6.Transfer (1.3s)
+✔ [47/65] Built KaryAlphabetic.V6.Witness (656ms)
+✔ [49/65] Built KaryAlphabetic.V6.Recovery (805ms)
+✔ [51/65] Built KaryAlphabetic.V6.Hull (4.3s)
+✔ [53/65] Built KaryAlphabetic.V6.FastOps (6.4s)
+✔ [55/65] Built KaryAlphabetic.V6.Summary (4.0s)
+✔ [57/65] Built KaryAlphabetic.V6.V6Algo (13s)
+✔ [59/65] Built KaryAlphabetic.V6.Complexity (4.0s)
+ℹ [61/65] Built KaryAlphabetic.V6.Audit (196ms)
+info: KaryAlphabetic/V6/Audit.lean:6:0: 'KaryAlphabetic.V6.Valley.greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:7:0: 'KaryAlphabetic.V6.Valley.huffman_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:8:0: 'KaryAlphabetic.V6.Valley.huffman_work' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:9:0: 'KaryAlphabetic.V6.Valley.ordered_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:10:0: 'KaryAlphabetic.V6.Valley.quick_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:11:0: 'KaryAlphabetic.V6.Valley.quick_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:12:0: 'KaryAlphabetic.V6.solveV6_eq_general' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:13:0: 'KaryAlphabetic.V6.solveGeneral_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:16:0: 'KaryAlphabetic.V6.solveV6_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:17:0: 'KaryAlphabetic.V6.solveV6_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:18:0: 'KaryAlphabetic.V6.solveV6_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:19:0: 'KaryAlphabetic.V6.evalV6Tree_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:20:0: 'KaryAlphabetic.V6.buildCTree_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:23:0: 'KaryAlphabetic.V6.bucketLowerHull_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:24:0: 'KaryAlphabetic.V6.bucketLowerHull_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:25:0: 'KaryAlphabetic.V6.bucketLowerHull_dominates' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:26:0: 'KaryAlphabetic.V6.sweepHull_get' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:27:0: 'KaryAlphabetic.V6.convStepH_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:28:0: 'KaryAlphabetic.V6.fastFinish_clean' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:29:0: 'KaryAlphabetic.V6.fastFillForced_clean' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:32:0: 'KaryAlphabetic.V6.lowerHull_dominates' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:33:0: 'KaryAlphabetic.V6.minkGo_compose_dominates' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:34:0: 'KaryAlphabetic.V6.interpHull_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:35:0: 'KaryAlphabetic.V6.leafSummary_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:36:0: 'KaryAlphabetic.V6.composeSummary_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:37:0: 'KaryAlphabetic.V6.pureSummary_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:38:0: 'KaryAlphabetic.V6.batchTable_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:39:0: 'KaryAlphabetic.V6.chunkExponent_fits' depends on axioms: [propext]
+info: KaryAlphabetic/V6/Audit.lean:42:0: 'KaryAlphabetic.V6.buildCTree_pops_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:43:0: 'KaryAlphabetic.V6.ratio_step_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:44:0: 'KaryAlphabetic.V6.validChain_to_potential_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:45:0: 'KaryAlphabetic.V6.chunks_potential_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:46:0: 'KaryAlphabetic.V6.chunks_potential_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:47:0: 'KaryAlphabetic.V6.chunks_weight_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:48:0: 'KaryAlphabetic.V6.split3_work_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:49:0: 'KaryAlphabetic.V6.chainInnerWork_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:50:0: 'KaryAlphabetic.V6.chainOuterWork_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:51:0: 'KaryAlphabetic.V6.evalChunksBudget_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:52:0: 'KaryAlphabetic.V6.global_hld_work_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:53:0: 'KaryAlphabetic.V6.global_v6_split3_work_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:54:0: 'KaryAlphabetic.V6.live_space_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:55:0: 'KaryAlphabetic.V6.v6_tree_work_nlogn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:56:0: 'KaryAlphabetic.V6.v6_total_work_nlogn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: KaryAlphabetic/V6/Audit.lean:57:0: 'KaryAlphabetic.V6.v6_live_space_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+✔ [63/65] Built KaryAlphabetic (157ms)
+Build completed successfully (65 jobs).
+
+LEAN_NUM_THREADS=2 lake env leanchecker --verbose KaryAlphabetic
+PASS, replayed all 31 project modules.
+
+Native solveV6, leanc -O2. Inputs from the Python tests. Output none is mapped to -1.
+verify_v6.py     26447/26447
+cross_paths.py       24/24
+stress.py           105/105
+check_valley.py     640/640
+Total             27216/27216
+
+k=3, native solveV6. Median of three calls for valley inputs, one call per longchain.
+Time excludes parsing and printing. Peak KiB includes the driver and input.
+equal 3 10001 ms 0.459 peakKiB 13572
+asc 3 10001 ms 0.445 peakKiB 13612
+valley 3 10001 ms 0.566 peakKiB 13616
+equal 3 50001 ms 2.233 peakKiB 19928
+asc 3 50001 ms 2.284 peakKiB 20312
+valley 3 50001 ms 2.564 peakKiB 20304
+equal 3 100001 ms 4.789 peakKiB 22232
+asc 3 100001 ms 4.987 peakKiB 27164
+valley 3 100001 ms 4.977 peakKiB 25172
+infeasible 3 100000 ms 0.372 peakKiB 22232
+longchain 3 10001 ms 1509.112 peakKiB 30320
+longchain 3 50001 ms 8217.169 peakKiB 57832
+longchain 3 100001 ms 17018.652 peakKiB 96092
+
+════════════════════════════════════════════════════════════════════
+附录 B　V6 求值程序与局部 Lean 证明
+════════════════════════════════════════════════════════════════════
+
+===== BEGIN FILE v6/kary_v6.py =====
+"""V6: ordered full k-ary merge costs. Nonnegative integers, fixed k>=3.
+
+Self-contained. Public entry point solve(weights,k). The proof and the cost
+model are in the accompanying V6 manuscript. The low-row updates below are
+adapted from the V4 code; no external Python dependencies are needed.
+"""
+from __future__ import annotations
+from collections import defaultdict
+from itertools import product
+from math import inf as INF
+import sys
+
+def get(F, s: int, m: int):
+    return F[s][m] if 0 <= m < len(F[s]) else INF
+
+
+def convolution(A, B, adj: int, C, top: int, h: int) -> None:
+    """Min-plus convolution of step-h discrete convex lists, shifted by +1 root."""
+    i = next((x for x in range(min(h + 1, len(A))) if A[x] < INF), None)
+    j = next((x for x in range(min(h + 1, len(B))) if B[x] < INF), None)
+    if i is None or j is None:
+        return
+    while i + j + 1 <= top:
+        idx = i + j + 1
+        val = A[i] + B[j] + adj
+        if val < C[idx]:
+            C[idx] = val
+        da = A[i + h] - A[i] if i + h < len(A) and A[i+h]!=INF else INF
+        db = B[j + h] - B[j] if j + h < len(B) and B[j+h]!=INF else INF
+        if da == db == INF:
+            break
+        if da <= db:
+            i += h
+        else:
+            j += h
+
+
+def finish(C, A, B, w: int, W: int, top: int, k: int, LR, max_a: int | None = None) -> None:
+    """Directly fill m = 0..top via step-(k-1) convex merge and local expansion (a)."""
+    h = k - 1
+    for s, (l, r) in enumerate(LR):
+        D = C[s]
+        convolution(A[k * l], B[r], 0, D, top, h)
+        for t in range(k):
+            convolution(A[k * l + t], B[k * (h - t) + r], w, D, top, h)
+        for t in range(l):
+            c = get(A, k * t, 0)
+            if c < INF:
+                row = B[k * (l - 1 - t) + r]
+                base = c + w
+                for m in range(1, min(top + 1, len(row))):
+                    rv = row[m]
+                    if rv != INF:
+                        v = base + rv
+                        if v < D[m]:
+                            D[m] = v
+        for t in range(r):
+            c = get(B, r - 1 - t, 0)
+            if c < INF:
+                row = A[k * l + t]
+                base = c + w
+                for m in range(1, min(top + 1, len(row))):
+                    rv = row[m]
+                    if rv != INF:
+                        v = base + rv
+                        if v < D[m]:
+                            D[m] = v
+    # By Lemma 2 (High.lean: skip_up), Case (a) is never needed for m > R[v].
+    C0 = C[0]
+    lim_c0 = len(C0)
+    top_a = top if max_a is None or max_a > top else max_a
+    for m in range(top_a, -1, -1):
+        km = k * m
+        for s, (l, r) in enumerate(LR):
+            lr = l + r
+            if m + lr:
+                idx = km + lr
+                if idx < lim_c0:
+                    value = C0[idx]
+                    if value != INF:
+                        v = W + value
+                        if v < C[s][m]:
+                            C[s][m] = v
+
+
+def transitions(side, right: bool, w: int, k: int, LR):
+    """(dest_state, decrement d, extra_cost) transitions on a large-m heavy step."""
+    h = k - 1
+    for s, (l, r) in enumerate(LR):
+        E = []
+
+        def add(i, j, d, cost):
+            if cost < INF:
+                E.append((k * i + j, d, cost))
+
+        # (b) pivot is depth-0 root (t=-1) and (c) pivot is direct child with u=t, v=h-t
+        for t in range(-1, k):
+            u, v, x = (0, 0, 0) if t < 0 else (t, h - t, w)
+            for m_side, cost in enumerate(side[k * l + u if right else k * v + r]):
+                if cost==INF:
+                    continue
+                if right:
+                    add(v, r, m_side + 1, cost + x)
+                else:
+                    add(l, u, m_side + 1, cost + x)
+        # (d)/(e) pivot in depth-1 boundary slots with heavy child carrying m
+        if right:
+            for t in range(l):
+                value=get(side, k * t, 0)
+                if value!=INF:
+                    add(l - t - 1,r,0,value+w)
+        else:
+            for t in range(r):
+                value=get(side, r - t - 1, 0)
+                if value!=INF:
+                    add(l,t,0,value+w)
+        yield E
+
+
+def lower(points, stride):
+    """Integer bucket order (with small-list fast path), then strict lower hull."""
+    n = len(points)
+    if n <= 1:
+        return points
+    if n == 2:
+        p0, p1 = points[0], points[1]
+        if p0[0] == p1[0]:
+            return [p0] if p0[1] <= p1[1] else [p1]
+        return [p0, p1] if p0[0] < p1[0] else [p1, p0]
+    if n <= 12:
+        pts = sorted(points)
+        H = []
+        prev_x = None
+        for x, c in pts:
+            if x == prev_x:
+                continue
+            prev_x = x
+            while len(H) >= 2:
+                a, b = H[-2]
+                u, v = H[-1]
+                if (v - b) * (x - u) < (c - v) * (u - a):
+                    break
+                H.pop()
+            H.append((x, c))
+        return H
+    lo = hi = points[0][0]
+    for x, _ in points:
+        if x < lo:
+            lo = x
+        elif x > hi:
+            hi = x
+    span = (hi - lo) // stride + 1
+    H = []
+    bucket = [INF] * span
+    for x, c in points:
+        j = (x - lo) // stride
+        if c < bucket[j]:
+            bucket[j] = c
+    for j, c in enumerate(bucket):
+        if c == INF:
+            continue
+        x = lo + stride * j
+        while len(H) >= 2:
+            a, b = H[-2]
+            u, v = H[-1]
+            if (v - b) * (x - u) < (c - v) * (u - a):
+                break
+            H.pop()
+        H.append((x, c))
+    return H
+
+
+def mink_extend(A, B, factor, out):
+    """Append sorted lower boundary of (factor*xA + xB, costA + costB) into out."""
+    nA = len(A)
+    nB = len(B)
+    if nA == 1:
+        fx, c = factor * A[0][0], A[0][1]
+        if nB == 1:
+            out.append((fx + B[0][0], c + B[0][1]))
+        else:
+            out.extend((fx + y, c + d) for y, d in B)
+        return
+    if nB == 1:
+        y, d = B[0]
+        if factor == 1:
+            out.extend((x + y, c + d) for x, c in A)
+        else:
+            out.extend((factor * x + y, c + d) for x, c in A)
+        return
+    i = j = 0
+    endA = nA - 1
+    endB = nB - 1
+    x, c = A[0]
+    y, d = B[0]
+    append = out.append
+    while True:
+        append((factor * x + y, c + d))
+        if i == endA:
+            if j == endB:
+                return
+            j += 1
+            y, d = B[j]
+        elif j == endB:
+            i += 1
+            x, c = A[i]
+        else:
+            nx, nc = A[i + 1]
+            ny, nd = B[j + 1]
+            if (nc - c) * (ny - y) <= (nd - d) * (nx - x) * factor:
+                i += 1
+                x, c = nx, nc
+            else:
+                j += 1
+                y, d = ny, nd
+
+
+def mink_batch_into(A, B, Q, out, D, max_y, first, h):
+    """Minkowski sum of reflected A (reversed, negated x) with strict hull B, dividing x by Q."""
+    nA = len(A)
+    nB = len(B)
+    append = out.append
+    if Q == 1:
+        if nA == 1:
+            delta, c = A[0]
+            for y, d in B:
+                q = y - delta
+                cd = c + d
+                assert cd != INF and D < q <= max_y and (q - first) % h == 0
+                append((q, cd))
+            return
+        if nB == 1:
+            y, d = B[0]
+            for i in range(nA - 1, -1, -1):
+                delta, c = A[i]
+                q = y - delta
+                cd = c + d
+                assert cd != INF and D < q <= max_y and (q - first) % h == 0
+                append((q, cd))
+            return
+        i = nA - 1
+        j = 0
+        endB = nB - 1
+        dx, c = A[i]
+        x = -dx
+        y, d = B[0]
+        while True:
+            q = x + y
+            cd = c + d
+            assert cd != INF and D < q <= max_y and (q - first) % h == 0
+            append((q, cd))
+            if i == 0:
+                if j == endB:
+                    return
+                j += 1
+                y, d = B[j]
+            elif j == endB:
+                i -= 1
+                dx, c = A[i]
+                x = -dx
+            else:
+                ndx, nc = A[i - 1]
+                nx = -ndx
+                ny, nd = B[j + 1]
+                if (nc - c) * (ny - y) <= (nd - d) * (nx - x):
+                    i -= 1
+                    x, c = nx, nc
+                else:
+                    j += 1
+                    y, d = ny, nd
+    if nA == 1:
+        delta, c = A[0]
+        for y, d in B:
+            z = y - delta
+            assert z % Q == 0 and c + d != INF
+            q = z // Q
+            assert D < q <= max_y and (q - first) % h == 0
+            append((q, c + d))
+        return
+    if nB == 1:
+        y, d = B[0]
+        for i in range(nA - 1, -1, -1):
+            delta, c = A[i]
+            z = y - delta
+            assert z % Q == 0 and c + d != INF
+            q = z // Q
+            assert D < q <= max_y and (q - first) % h == 0
+            append((q, c + d))
+        return
+    i = nA - 1
+    j = 0
+    endB = nB - 1
+    dx, c = A[i]
+    x = -dx
+    y, d = B[0]
+    while True:
+        z = x + y
+        assert z % Q == 0 and c + d != INF
+        q = z // Q
+        assert D < q <= max_y and (q - first) % h == 0
+        append((q, c + d))
+        if i == 0:
+            if j == endB:
+                return
+            j += 1
+            y, d = B[j]
+        elif j == endB:
+            i -= 1
+            dx, c = A[i]
+            x = -dx
+        else:
+            ndx, nc = A[i - 1]
+            nx = -ndx
+            ny, nd = B[j + 1]
+            if (nc - c) * (ny - y) <= (nd - d) * (nx - x):
+                i -= 1
+                x, c = nx, nc
+            else:
+                j += 1
+                y, d = ny, nd
+
+
+def packed(groups,modulus):
+    return [[(u,q,lower(P,modulus)) for (u,q,_),P in row.items()] for row in groups]
+
+
+def leaf_map(edges,W,k,LR,limit):
+    modulus=limit*(k-1)
+    groups=[defaultdict(list) for _ in LR]
+    for s,(l,r) in enumerate(LR):
+        q=1
+        extra=shift=0
+        gs=groups[s]
+        while q<=limit:
+            for u,d,c in edges[s if q==1 else 0]:
+                x=shift-d
+                gs[u,q,x%modulus].append((x,extra+c))
+            shift=l+r if q==1 else k*shift
+            q*=k
+            extra+=W
+    return packed(groups,modulus)
+
+
+def compose(A,B,limit,h):
+    modulus=limit*h
+    groups=[defaultdict(list) for _ in A]
+    for s,row in enumerate(A):
+        gs=groups[s]
+        for t,q,P in row:
+            p0x=P[0][0]
+            lenP=len(P)
+            p0c=P[0][1]
+            for u,b,Q in B[t]:
+                qb=q*b
+                if qb<=limit:
+                    key=(u,qb,(b*p0x+Q[0][0])%modulus)
+                    if lenP==1 and len(Q)==1:
+                        gs[key].append((b*p0x+Q[0][0],p0c+Q[0][1]))
+                    else:
+                        mink_extend(P,Q,b,gs[key])
+    return packed(groups,modulus)
+
+
+def pure(A,h):
+    """At outer levels only multiplier 1 is needed."""
+    groups=[defaultdict(list) for _ in A]
+    for s,row in enumerate(A):
+        gs=groups[s]
+        for u,q,P in row:
+            if q==1:
+                gs[u,1,P[0][0]%h].extend(P)
+    return packed(groups,h)
+
+
+def batch(P,bottom,Nz,Nv,D,start,end,k,LR,output,stats):
+    """Recover a whole interval of integer rows by Minkowski sums and interpolation."""
+    if start>end:
+        return
+    h=k-1
+    assert start>2*D+2
+    samples={}
+    for s,(l,r) in enumerate(LR):
+        max_y=Nv-l-r
+        hi=min(max_y,end)
+        first=start+(max_y-start)%h
+        if first>hi:
+            continue
+        # Coalesce multiple mod-(limit*h) buckets that share the same (u, Q, residue mod Q*h)
+        # into one lower hull BEFORE Minkowski summation with the large terminal hull B.
+        coalesced={}
+        for u,Q,A in P[s]:
+            a,b=LR[u]
+            step=Q*h
+            residue=(Q*first+A[0][0])%step
+            if (Nz-a-b-residue)%h:
+                continue
+            key=u,Q,residue
+            prev=coalesced.get(key)
+            if prev is None:
+                coalesced[key]=A
+            elif isinstance(prev,tuple):
+                prev[0].extend(A)
+            else:
+                buf=list(prev)
+                buf.extend(A)
+                coalesced[key]=(buf,)
+        points=[]
+        for key,A_obj in coalesced.items():
+            u,Q,residue=key
+            step=Q*h
+            B=samples.get(key)
+            if B is None:
+                # Compress sorted convex terminal samples to their strict lower hull once
+                # per (u, Q, residue); exactness is proved in Lean 4 (Summary.batchTable_exact).
+                a,b=LR[u]
+                row=bottom[u]
+                lo=Q*(start-D)
+                cap=min(Nz-a-b,len(row)-1,end)
+                x0=lo+(residue-lo)%step
+                H_b=[]
+                for x in range(x0,cap+1,step):
+                    c=row[x]
+                    if c==INF:
+                        continue
+                    while len(H_b)>=2:
+                        a0,b0=H_b[-2]
+                        u0,v0=H_b[-1]
+                        if (v0-b0)*(x-u0)<(c-v0)*(u0-a0):
+                            break
+                        H_b.pop()
+                    H_b.append((x,c))
+                B=samples[key]=H_b
+            if not B:
+                continue
+            A=lower(A_obj[0],step) if isinstance(A_obj,tuple) else A_obj
+            if Q>stats['max_Q']:
+                stats['max_Q']=Q
+            # Every pair is a certificate at y=(x-delta)/Q. Keep the
+            # lower boundary; nonvertices are recovered in one linear scan.
+            mink_batch_into(A,B,Q,points,D,max_y,first,h)
+        H=lower(points,h)
+        last=hi-(hi-first)%h
+        assert H and H[0][0]<=first<=last<=H[-1][0]
+        pos=0
+        out_s=output[s]
+        interpolated=0
+        batch_rows=0
+        for m in range(first,hi+1,h):
+            while H[pos][0]<m:
+                pos+=1
+            x,c=H[pos]
+            if x==m:
+                out_s[m]=c
+            else:
+                z,d=H[pos-1]
+                value,rem=divmod((m-z)*c+(x-m)*d,x-z)
+                assert rem==0
+                out_s[m]=value
+                interpolated+=1
+            batch_rows+=1
+        stats['interpolated']+=interpolated
+        stats['batch_rows']+=batch_rows
+
+
+def split3(prefix,i,j):
+    """Weighted middle item, with left and right residual intervals."""
+    target=prefix[i]+(prefix[j]-prefix[i]-1)//2
+    t=i
+    while prefix[t+1]<=target:
+        t+=1
+    return ([(i,t)] if i<t else [])+[(t,t+1)]+([(t+1,j)] if t+1<j else [])
+
+
+class Chain:
+    def __init__(self,head,F,data):
+        self.a,self.L,self.R,self.N,self.W,self.mass,self.H,self.J,self.k,self.LR,self.stats,self.audit=data
+        self.F=F
+        self.h=self.k-1
+        self.v=[head]
+        while self.v[-1]!=len(self.a):
+            self.v.append(self.H[self.v[-1]])
+        self.d=[self.N[head]-self.N[x] for x in self.v]
+        self.cuts=[0]
+        self.weights=[0]
+        self.peaks=[]
+        i=0
+        while i+1<len(self.v):
+            r=self.mass[self.v[i]]
+            j=i
+            while j+1<len(self.v) and self.mass[self.v[j]]<=2*r and 8*self.k*(self.d[j+1]-self.d[i])<=r:
+                j+=1
+            if j==i:
+                j+=1
+            if j>i+1:
+                self.stats['chunks']+=1
+            peak=max(self.mass[self.v[t]] for t in range(i,j))
+            self.peaks.append(peak)
+            b=max(self.d[j]-self.d[i],(peak+8*self.k-1)//(8*self.k))
+            self.weights.append(self.weights[-1]+b)
+            self.cuts.append(j)
+            i=j
+
+    def summary(self,i,j,limit):
+        self.stats['inner_work']+=self.d[j]-self.d[i]
+        if i+1==j:
+            v=self.v[i]
+            edges=list(transitions(self.F[self.J[v]],self.H[v]==self.R[v],self.a[v],self.k,self.LR))
+            return leaf_map(edges,self.W[v],self.k,self.LR,limit)
+        P=None
+        for l,r in split3(self.d,i,j):
+            A=self.summary(l,r,limit)
+            P=A if P is None else compose(P,A,limit,self.h)
+        return P
+
+    def evaluate(self,left,right,M,bottom,export):
+        # Input: F at the lower endpoint through min(M,Nz).
+        # Return: prefix through min(M,Nv) and optional Q=1 transfer.
+        i,j=self.cuts[left],self.cuts[right]
+        v,z=self.v[i],self.v[j]
+        n=self.N[v]
+        M=min(M,n)
+        D=self.d[j]-self.d[i]
+        b=self.weights[right]-self.weights[left]
+        k,h=self.k,self.h
+        U=2*D+k*max(self.peaks[left:right])+2*h
+        assert M>=min(n,U)
+        assert len(bottom[0])>min(M,self.N[z])
+        self.stats['outer_work']+=b
+        self.stats['prefix_budget']+=M+1
+
+        if left+1==right:
+            C=[[INF]*(M+1) for _ in self.LR]
+            if j==i+1:
+                light=self.F[self.J[v]]
+                A,B=(light,bottom) if self.H[v]==self.R[v] else (bottom,light)
+                finish(C,A,B,self.a[v],self.W[v],M,k,self.LR,self.mass[v])
+                P=self.summary(i,j,1) if export else None
+            else:
+                T=(self.mass[v]-2*h+k-1)//k
+                assert T>=8*D-1
+                limit=1
+                while limit<k**2 and limit*k*(T-D)<=min(self.N[z],M):
+                    limit*=k
+                P=self.summary(i,j,limit)
+                batch(P,bottom,self.N[z],n,D,T,M,k,self.LR,C,self.stats)
+                for m in range(T-1,-1,-1):
+                    for s,(l,r) in enumerate(self.LR):
+                        if 1<=m+l+r<=n and (n-m-l-r)%h==0:
+                            target=k*m+l+r
+                            assert target<=M and C[0][target]!=INF
+                            C[s][m]=self.W[v]+C[0][target]
+                            self.stats['forced']+=1
+                P=pure(P,h) if export else None
+        else:
+            # Right-to-left: consume the child's table immediately.
+            C=bottom
+            P=None
+            need=export or M>U
+            for p,q in reversed(split3(self.weights,left,right)):
+                C,A=self.evaluate(p,q,min(U,n),C,need)
+                if need:
+                    P=A if P is None else compose(A,P,1,h)
+            if M>U:
+                self.stats['outer_batches']+=1
+                for row in C:
+                    row.extend([INF]*(M-U))
+                batch(P,bottom,self.N[z],n,D,U+1,M,k,self.LR,C,self.stats)
+            if not export:
+                P=None
+        if self.audit:
+            self.audit(v,n,C,self.N[self.L[v]])
+        return C,P
+
+
+def valley_cost(a,k):
+    """Cost of a weakly V-shaped sequence, or None if it has another peak.
+
+    Ties are resolved by extending the current contiguous valley. The two
+    input arms and the queue of newly merged nodes are all nondecreasing.
+    """
+    n=len(a)
+    j=0
+    while j+1<n and a[j+1]<=a[j]:
+        j+=1
+    if any(a[i]>a[i+1] for i in range(j,n-1)):
+        return None
+    left,right=j,j+1
+    queue=[]
+    front=answer=0
+    for _ in range((n-1)//(k-1)):
+        merged=0
+        for _ in range(k):
+            x=a[left] if left>=0 else INF
+            y=a[right] if right<n else INF
+            z=queue[front] if front<len(queue) else INF
+            if x<=y and x<=z:
+                merged+=x
+                left-=1
+            elif y<=z:
+                merged+=y
+                right+=1
+            else:
+                merged+=z
+                front+=1
+        queue.append(merged)
+        answer+=merged
+    return answer
+
+
+def solve(weights,k=3,*,audit=None,stats=None,use_valley=True):
+    """Optimal full k-way adjacent merge cost. Infeasible length gives -1."""
+    a=list(weights)
+    n=len(a)
+    if n==0 or not isinstance(k,int) or k<3 or any(not isinstance(w,int) or w<0 for w in a):
+        raise ValueError('nonempty nonnegative integer weights and integer k >= 3 required')
+    if stats is None:
+        stats={}
+    stats.update(chains=0,outer_batches=0,chunks=0,batch_rows=0,forced=0,interpolated=0,
+                 max_Q=0,inner_work=0,outer_work=0,prefix_budget=0)
+    stats["valley"]=0
+    if n==1:
+        return 0
+    if (n-1)%(k-1):
+        return -1
+    if use_valley and audit is None:
+        result=valley_cost(a,k)
+        if result is not None:
+            stats["valley"]=1
+            return result
+    LR=list(product(range(k),repeat=2))
+    left,right,stack=[n]*n,[n]*n,[]
+    for i,w in enumerate(a):
+        while stack and a[stack[-1]]<w:
+            left[i]=stack.pop()
+        if stack:
+            right[stack[-1]]=i
+        stack.append(i)
+    root=stack[0]
+    order=[root]
+    for v in order:
+        order.extend(u for u in (left[v],right[v]) if u!=n)
+    N,W,R=[0]*(n+1),[0]*(n+1),[0]*(n+1)
+    H,J=[n]*n,[n]*n
+    for v in reversed(order):
+        i,j=left[v],right[v]
+        N[v]=N[i]+N[j]+1
+        W[v]=W[i]+W[j]+a[v]
+        R[v]=W[v]//a[v] if a[v] else 1
+        H[v],J[v]=(i,j) if N[i]>=N[j] else (j,i)
+    F=[None]*n+[[[0]]+[[INF] for _ in range(k*k-1)]]
+    data=a,left,right,N,W,R,H,J,k,LR,stats,audit
+    for head in reversed([root]+[J[v] for v in order if J[v]!=n]):
+        stats['chains']+=1
+        chain=Chain(head,F,data)
+        F[head],_=chain.evaluate(0,len(chain.cuts)-1,N[head],F[n],False)
+        for v in chain.v[:-1]:
+            if J[v]!=n:
+                F[J[v]]=None
+    return F[root][0][1]
+
+
+if __name__=='__main__':
+    print(solve([int(x) for x in sys.stdin.read().split()],int(sys.argv[1]) if len(sys.argv)>1 else 3))
+===== END FILE v6/kary_v6.py =====
+
+===== BEGIN FILE lean_proof/KaryAlphabetic/V6/Batch.lean =====
+/-!
+V6 local lemmas, Lean 4.37.1. No libraries required beyond the Lean prelude.
+The one-dimensional support proof is adapted from v5audit/Dual.lean.
+Here index 0 denotes the target row after translating and dividing by k-1.
+This file does not implement the algorithm or prove the global runtime.
+-/
+namespace KaryBatch
+
+def ConvexOn (f : Int → Int) (L R : Int) : Prop :=
+  ∀ i : Int, L < i → i < R → f i + f i ≤ f (i-1) + f (i+1)
+
+theorem forward_support (g : Int → Int) (T : Int)
+    (h1 : 0 < T → g 0 ≤ g 1)
+    (h : ∀ i, 0 < i → i < T → g i + g i ≤ g (i-1) + g (i+1))
+    (n : Nat) (hn : (n:Int) ≤ T) : g 0 ≤ g (n:Int) ∧
+      (0 < (n:Int) → g ((n:Int)-1) ≤ g (n:Int)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have ih' := ih (by omega)
+    have hs : g (n:Int) ≤ g ((n:Int)+1) := by
+      by_cases hz : n = 0
+      · subst n
+        simpa using h1 (by omega)
+      · have hc := h n (by omega) (by omega)
+        have hp := ih'.2 (by omega)
+        omega
+    have he : ((n.succ : Nat) : Int) = (n:Int)+1 := by omega
+    rw [he, Int.add_sub_cancel]
+    exact ⟨Int.le_trans ih'.1 hs, fun _ => hs⟩
+
+theorem support (f : Int → Int) (L R : Int) (hl : L ≤ 0) (hr : 0 ≤ R)
+    (hc : ConvexOn f L R) :
+    ∃ p : Int, ∀ i, L ≤ i → i ≤ R → f 0 ≤ f i + p*i := by
+  let p := if 0 < R then f 0 - f 1 else f (-1) - f 0
+  let g (i : Int) := f i + p*i
+  have g0 : g 0 = f 0 := by simp [g]
+  have step : ConvexOn g L R := by
+    intro i hi hj
+    have h := hc i hi hj
+    simp only [g, Int.mul_sub, Int.mul_add, Int.mul_one]
+    omega
+  have hpos : 0 < R → g 0 ≤ g 1 := by
+    intro h
+    simp [g,p,h]
+    omega
+  have hneg : L < 0 → g 0 ≤ g (-1) := by
+    intro h
+    by_cases hR : 0 < R
+    · have h2 := step 0 h hR
+      have h3 : g 0 = g 1 := by
+        simp [g,p,hR]
+        omega
+      simp only [Int.zero_add,Int.zero_sub] at h2
+      omega
+    · simp [g,p,hR]
+      omega
+  refine ⟨p, ?_⟩
+  intro i hi hj
+  rw [← g0]
+  change g 0 ≤ g i
+  by_cases h : 0 ≤ i
+  · have aux := (forward_support g R hpos
+      (fun j ha hb => step j (by omega) hb) i.toNat (by omega)).1
+    rwa [show (i.toNat : Int) = i by omega] at aux
+  · have aux := (forward_support (fun j => g (-j)) (-L)
+      (by simpa using hneg)
+      (by
+        intro j ha hb
+        have b := step (-j) (by omega) (by omega)
+        rw [show -(j-1) = -j+1 by omega, show -(j+1) = -j-1 by omega]
+        omega) (-i).toNat (by omega)).1
+    rwa [show -(0:Int) = 0 by omega,show -(((-i).toNat):Int) = i by omega] at aux
+
+/-- A genuine lower edge, bracketing the requested integer row,
+interpolates exactly. C represents the original family before compression. -/
+theorem exact_chord (f : Int → Int) (L R : Int) (C : Int → Int → Prop)
+    (hc : ConvexOn f L R)
+    (sound : ∀ i c, C i c → L ≤ i ∧ i ≤ R ∧ f i ≤ c)
+    (tight : C 0 (f 0))
+    (a b ca cb : Int) (ha : 0 ≤ a) (hb : 0 ≤ b) (hlen : 0 < a+b)
+    (left : C (-a) ca) (right : C b cb)
+    (edge : ∀ i c, C i c → (i+a)*(cb-ca) ≤ (a+b)*(c-ca)) :
+    b*ca+a*cb = (a+b)*f 0 ∧ (b*ca+a*cb)/(a+b) = f 0 := by
+  obtain ⟨hl,hr,_⟩ := sound 0 _ tight
+  obtain ⟨p,hp⟩ := support f L R hl hr hc
+  obtain ⟨l1,r1,c1⟩ := sound _ _ left
+  obtain ⟨l2,r2,c2⟩ := sound _ _ right
+  have a0 := hp (-a) l1 r1
+  have b0 := hp b l2 r2
+  have h1 := Int.mul_le_mul_of_nonneg_left
+      (by omega : f 0 ≤ ca + p*(-a)) hb
+  have h2 := Int.mul_le_mul_of_nonneg_left
+      (by omega : f 0 ≤ cb + p*b) ha
+  have eq : b*(p*a) = a*(p*b) := by ac_rfl
+  have h3 := edge _ _ tight
+  rw [Int.mul_add, Int.mul_neg, Int.mul_neg] at h1
+  rw [Int.mul_add] at h2
+  simp only [Int.zero_add, Int.mul_sub, Int.add_mul] at h3
+  have val : b*ca+a*cb = (a+b)*f 0 := by
+    rw [Int.add_mul]
+    omega
+  refine ⟨val, ?_⟩
+  rw [val, Int.mul_comm, Int.mul_ediv_cancel _ (by omega : a+b ≠ 0)]
+
+/-- A group of size D with r >= 8 k D leaves room for a normalized query. -/
+theorem threshold_room (k r D T : Nat) (hk : 3 ≤ k) (hd : 1 ≤ D)
+    (heavy : 8*k*D ≤ r) (threshold : r ≤ k*T + 2*(k-1)) :
+    8*D-1 ≤ T ∧ 2*D+2 < T := by
+  have hh : k*(8*D) < k*(T+2) := by
+    rw [← Nat.mul_assoc, Nat.mul_comm k 8, Nat.mul_add, Nat.mul_comm k 2]
+    omega
+  have := Nat.lt_of_mul_lt_mul_left hh
+  omega
+
+theorem multiplier_cut (k r D T q : Nat) (hk : 3 ≤ k)
+    (hd : 1 ≤ D) (ht : 8*D-1 ≤ T)
+    (hr : r ≤ k*T + 2*(k-1))
+    (hexp : q*(T-D) ≤ 2*r) :
+    q < k*k := by
+  have hg : 2*r+2 < k*(3*(T-D)) := by
+    have h := Nat.mul_le_mul_left k (by omega : 2*T+4 ≤ 3*(T-D))
+    rw [Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm k 2, Nat.mul_assoc, Nat.mul_comm k 4] at h
+    omega
+  have hg' : k*(3*(T-D)) ≤ k*(k*(T-D)) :=
+    Nat.mul_le_mul_left k (Nat.mul_le_mul_right (T-D) hk)
+  have h : q*(T-D) < k*k*(T-D) := by
+    rw [Nat.mul_assoc]
+    omega
+  exact Nat.lt_of_mul_lt_mul_right h
+
+/-- A terminal paired with any offset from the compatible residue class
+starts at more than D roots. -/
+theorem safe_row (T D Q x off y : Int) (hq : 0<Q)
+    (ht : 2*D+2 < T) (hx : Q*(T-D) ≤ x)
+    (hoff : off ≤ Q*2) (hrow : Q*y+off = x) : D < y := by
+  have h : Q*(T-D-2) ≤ Q*y := by rw [Int.mul_sub]; omega
+  have := Int.le_of_mul_le_mul_left h hq
+  omega
+
+/-- If there are more middle trees than the integer weight ratio,
+one of these trees is lighter than the maximum leaf. -/
+theorem cheap_tree (a : List Nat) (w W : Nat)
+    (hw : 0 < w) (hW : a.sum ≤ W) (hcount : W / w < a.length) :
+    ∃ v ∈ a, v < w := by
+  have hh : W < a.length * w := (Nat.div_lt_iff_lt_mul hw).mp hcount
+  have aux : ∀ b : List Nat, b.sum < b.length * w → ∃ v ∈ b, v < w := by
+    intro b
+    induction b with
+    | nil => simp
+    | cons x xs ih =>
+      intro h
+      by_cases hx : x < w
+      · exact ⟨x, by simp, hx⟩
+      · simp only [List.sum_cons, List.length_cons, Nat.succ_mul] at h
+        obtain ⟨v, hv, hl⟩ := ih (by omega)
+        exact ⟨v, List.mem_cons_of_mem _ hv, hl⟩
+  exact aux a (by omega)
+
+theorem last_cap (m k peak l r D : Nat)
+    (hm : m ≤ peak) (hl : l ≤ k-1) (hr : r ≤ k-1) :
+    k*m+l+r ≤ 2*D+k*peak+2*(k-1) := by
+  have h := Nat.mul_le_mul_left k hm
+  omega
+
+theorem pure_cut (m k peak D used : Nat) (hk : 3 ≤ k) (hu : used ≤ D)
+    (hm : 2*D+k*peak+2*(k-1) < m) :
+    peak < m-used ∧ 2*D+2 < m := by
+  have h := Nat.mul_le_mul_right peak (by omega : 1 ≤ k)
+  rw [Nat.one_mul] at h
+  omega
+
+#print axioms cheap_tree
+#print axioms exact_chord
+#print axioms threshold_room
+#print axioms multiplier_cut
+#print axioms safe_row
+#print axioms last_cap
+#print axioms pure_cut
+end KaryBatch
+===== END FILE lean_proof/KaryAlphabetic/V6/Batch.lean =====
+
+===== BEGIN FILE lean_proof/KaryAlphabetic/V6/Potential.lean =====
+/-!
+A finite integer potential for the ratio jumps in V6. We prove estimates
+independently of any real logarithm. t is the number of available powers of two.
+The algorithm and its complete asymptotic analysis are not encoded here.
+-/
+namespace KaryPotential
+
+def pot : Nat → Nat → Nat
+  | 0, x => x
+  | t+1, x => pot t x + min x (2^t)
+
+theorem mono (t x y : Nat) (h : x ≤ y) : pot t x ≤ pot t y := by
+  induction t with
+  | zero => simpa [pot]
+  | succ t ih =>
+    rw [pot, pot]
+    omega
+
+theorem subadd (t x y : Nat) : pot t (x+y) ≤ pot t x + pot t y := by
+  induction t with
+  | zero => simp [pot]
+  | succ t ih =>
+    rw [pot, pot, pot]
+    have h1 := Nat.min_le_right (x+y) (2^t)
+    have h2 := Nat.min_le_left (x+y) (2^t)
+    by_cases hx : x ≤ 2^t
+    · rw [Nat.min_eq_left hx]
+      by_cases hy : y ≤ 2^t
+      · rw [Nat.min_eq_left hy]
+        omega
+      · rw [Nat.min_eq_right (by omega : 2^t ≤ y)]
+        omega
+    · rw [Nat.min_eq_right (by omega : 2^t ≤ x)]
+      have hz := Nat.zero_le (min y (2^t))
+      omega
+
+theorem scaled (t x c : Nat) : pot t (c*x) ≤ c*pot t x := by
+  induction c with
+  | zero =>
+    simp only [Nat.zero_mul]
+    induction t with
+    | zero => simp [pot]
+    | succ t ih =>
+      rw [pot]
+      omega
+  | succ c ih =>
+    rw [Nat.succ_mul,Nat.succ_mul]
+    have hs := subadd t (c*x) x
+    omega
+
+/-- Doubling pays at least x, because the extra terms are monotone. -/
+theorem growth (t x : Nat) : pot t x + x ≤ pot t (2*x) := by
+  induction t with
+  | zero => simp [pot]; omega
+  | succ t ih =>
+    rw [pot,pot]
+    omega
+
+theorem upper (t x : Nat) : pot t x ≤ x + 2^t := by
+  induction t with
+  | zero => simp [pot]
+  | succ t ih =>
+    rw [pot, Nat.pow_succ]
+    omega
+
+/-- The loss in doubling is bounded by a constant times x. -/
+theorem near_double (t x : Nat) : 2 * pot t x ≤ pot t (2*x) + 4*x := by
+  induction t with
+  | zero => simp [pot]
+  | succ t ih =>
+    by_cases hs : 2*x ≤ 2^t
+    · rw [pot,pot]
+      omega
+    · have hu := upper (t+1) x
+      rw [Nat.pow_succ] at hu
+      have hg := growth (t+1) x
+      omega
+
+theorem charge_rise (t x y : Nat) (h : 2*x ≤ y) :
+    pot t x ≤ 5 * (pot t y - pot t x) := by
+  have := mono t _ _ h
+  have := growth t x
+  have := near_double t x
+  omega
+
+theorem pay_drop (t x y d : Nat) (h : x ≤ y+d) :
+    pot t x - pot t y ≤ pot t d := by
+  have h1 := mono t _ _ h
+  have h2 := subadd t y d
+  omega
+
+/-- Total of all positive rises in potential on a chain ending at zero. -/
+def rises (t : Nat) : Nat → List (Nat × Nat) → Nat
+  | _, [] => 0
+  | x, (_,y)::tail => (pot t y - pot t x) + rises t y tail
+
+def paid (t : Nat) : List (Nat × Nat) → Nat
+  | [] => 0
+  | (d,_)::tail => pot t d + paid t tail
+
+def valid : Nat → List (Nat × Nat) → Prop
+  | x, [] => x = 0
+  | x, (d,y)::tail => x ≤ y+d ∧ valid y tail
+
+theorem telescoping (t : Nat) (edges : List (Nat × Nat)) :
+    ∀ x, valid x edges → pot t x + rises t x edges ≤ paid t edges := by
+  induction edges with
+  | nil =>
+    intro x h
+    have hx : x = 0 := h
+    subst x
+    have hh := scaled t 0 0
+    simp only [Nat.zero_mul] at hh
+    rw [rises,paid,Nat.add_zero]
+    exact hh
+  | cons p tail ih =>
+    obtain ⟨d,y⟩ := p
+    intro x h
+    rw [valid] at h
+    have hx := pay_drop t x y d h.1
+    have hy := ih y h.2
+    rw [paid,rises]
+    omega
+
+#print axioms subadd
+#print axioms scaled
+#print axioms charge_rise
+#print axioms pay_drop
+#print axioms telescoping
+end KaryPotential
+===== END FILE lean_proof/KaryAlphabetic/V6/Potential.lean =====

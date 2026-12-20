@@ -1,0 +1,5 @@
+k 3 {'both': 6, 'outer': 331, 'inner': 102, 'max_n': 215}
+k 4 {'both': 12, 'outer': 869, 'inner': 223, 'max_n': 316}
+k 5 {'both': 18, 'outer': 1660, 'inner': 367, 'max_n': 417}
+k 6 {'both': 24, 'outer': 2709, 'inner': 529, 'max_n': 561}
+PASS {'both': 24, 'outer': 2709, 'inner': 529, 'max_n': 561}

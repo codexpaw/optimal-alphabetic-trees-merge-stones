@@ -1,0 +1,7 @@
+3 {'instances': 3411, 'pure': 47288, 'at_R_plus_one': 13720, 'old_would_allow_expansion': 43571, 'forced': 1515}
+4 {'instances': 6822, 'pure': 96557, 'at_R_plus_one': 28211, 'old_would_allow_expansion': 89007, 'forced': 2276}
+5 {'instances': 7317, 'pure': 112267, 'at_R_plus_one': 29961, 'old_would_allow_expansion': 102198, 'forced': 2664}
+6 {'instances': 7812, 'pure': 129747, 'at_R_plus_one': 31826, 'old_would_allow_expansion': 117029, 'forced': 2984}
+7 {'instances': 8307, 'pure': 149133, 'at_R_plus_one': 33799, 'old_would_allow_expansion': 134202, 'forced': 3386}
+8 {'instances': 8802, 'pure': 169476, 'at_R_plus_one': 35898, 'old_would_allow_expansion': 152504, 'forced': 3558}
+PASS {'instances': 8802, 'pure': 169476, 'at_R_plus_one': 35898, 'old_would_allow_expansion': 152504, 'forced': 3558}
