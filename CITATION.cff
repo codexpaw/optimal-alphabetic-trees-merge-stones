@@ -3,6 +3,7 @@ message: "Cite the English preprint and its archived software artifact."
 title: "Optimal Full k-ary Alphabetic Trees and Minimum Cost to Merge Stones"
 type: software
 version: "1.0.2"
+doi: "10.5281/zenodo.25541940"
 date-released: 2026-12-23
 authors:
   - name: "codexpaw"
@@ -13,7 +14,8 @@ preferred-citation:
   authors:
     - name: "codexpaw"
   year: 2026
-  url: "https://github.com/codexpaw/optimal-alphabetic-trees-merge-stones"
+  doi: "10.5281/zenodo.25541940"
+  url: "https://github.com/codexpaw/optimal-alphabetic-trees-merge-stones/releases/tag/v1.0.2"
 references:
   - type: software
     title: "Optimal Full k-ary Alphabetic Trees and Minimum Cost to Merge Stones (v1.0.1)"

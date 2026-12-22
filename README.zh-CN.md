@@ -4,7 +4,7 @@
 
 论文题为 *Near-Linear Exact Optimization of Full k-ary Alphabetic Trees*，完整呈现严格满 k 叉模型、算法证明和 Lean 验证。英文论文与可复现材料随 v1.0.1 归档；当前 v1.0.2 修订完善了 AI 协助披露。
 
-[![All archive versions](https://zenodo.org/badge/DOI/10.5281/zenodo.25459633.svg)](https://doi.org/10.5281/zenodo.25459633) · 上一归档版 [v1.0.1 · DOI 10.5281/zenodo.25540566](https://doi.org/10.5281/zenodo.25540566)
+[![DOI v1.0.2](https://zenodo.org/badge/DOI/10.5281/zenodo.25541940.svg)](https://doi.org/10.5281/zenodo.25541940) · [GitHub v1.0.2](https://github.com/codexpaw/optimal-alphabetic-trees-merge-stones/releases/tag/v1.0.2) · 上一归档版 [v1.0.1 · DOI 10.5281/zenodo.25540566](https://doi.org/10.5281/zenodo.25540566)
 
 [English](README.md) · [Python 源码](v6/kary_v6.py) · [Lean 4 证明](lean_proof/README.md) · [完整研究报告](v6/V6_严格满k叉树_nlogn算法与证明.txt)
 
@@ -128,7 +128,7 @@ python3 v6/check_rules.py
 
 ## 引用方式
 
-codexpaw. (2026). *Optimal Full k-ary Alphabetic Trees and Minimum Cost to Merge Stones* (v1.0.2) [Software and English preprint]. [All archive versions](https://doi.org/10.5281/zenodo.25459633). Previous revision (v1.0.1): [DOI 10.5281/zenodo.25540566](https://doi.org/10.5281/zenodo.25540566).
+codexpaw. (2026). *Optimal Full k-ary Alphabetic Trees and Minimum Cost to Merge Stones* (v1.0.2) [Software and English preprint]. Zenodo. [DOI 10.5281/zenodo.25541940](https://doi.org/10.5281/zenodo.25541940). Previous revision (v1.0.1): [DOI 10.5281/zenodo.25540566](https://doi.org/10.5281/zenodo.25540566).
 
 原始软件归档：[v1.0.0 DOI 10.5281/zenodo.25459634](https://doi.org/10.5281/zenodo.25459634)。
 
