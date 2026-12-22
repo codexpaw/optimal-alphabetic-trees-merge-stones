@@ -1,5 +1,9 @@
 # 严格满 k 叉最优字母树与相邻石子合并
 
+**[英文论文 PDF](paper-v6.pdf)** · [LaTeX 源码](paper-v6.tex) · [引用](CITATION.cff)
+
+论文题为 *Near-Linear Exact Optimization of Full k-ary Alphabetic Trees*，完整呈现严格满 k 叉模型、算法证明和 Lean 验证。下方 DOI 指向已归档的 v1.0.0 软件；英文论文的版本 DOI 待归档后补入。
+
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25459634.svg)](https://doi.org/10.5281/zenodo.25459634)
 
 [English](README.md) · [Python 源码](v6/kary_v6.py) · [Lean 4 证明](lean_proof/README.md) · [完整研究报告](v6/V6_严格满k叉树_nlogn算法与证明.txt)

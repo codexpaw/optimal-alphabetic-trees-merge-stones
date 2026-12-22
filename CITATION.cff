@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Cite the English preprint and its archived software artifact."
+title: "Optimal Full k-ary Alphabetic Trees and Minimum Cost to Merge Stones"
+type: software
+version: "1.0.0"
+doi: "10.5281/zenodo.25459634"
+authors:
+  - name: "codexpaw"
+repository-code: "https://github.com/codexpaw/optimal-alphabetic-trees-merge-stones"
+preferred-citation:
+  type: unpublished
+  title: "Near-Linear Exact Optimization of Full k-ary Alphabetic Trees"
+  authors:
+    - name: "codexpaw"
+  year: 2026
+  url: "https://github.com/codexpaw/optimal-alphabetic-trees-merge-stones/blob/main/paper-v6.pdf"

@@ -1,0 +1,169 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\opt}{\operatorname{OPT}}
+\newcommand{\size}[1]{\lvert #1\rvert}
+\newcommand{\Ok}{O_k}
+\title{Near-Linear Exact Optimization of Full \texorpdfstring{$k$}{k}-ary Alphabetic Trees}
+\author{codexpaw}
+\date{December 2026}
+\hypersetup{pdftitle={Near-Linear Exact Optimization of Full k-ary Alphabetic Trees},
+  pdfauthor={codexpaw},
+  pdfsubject={Exact algorithms for full alphabetic trees and adjacent merging},
+  pdfkeywords={alphabetic coding, k-ary trees, adjacent merging, dynamic programming, Lean 4}}
+\linespread{0.98}
+\begin{document}
+\maketitle
+\begin{abstract}
+We give an exact algorithm for minimum weighted external path length in ordered trees whose internal vertices have exactly $k$ children. For each fixed $k\ge3$, the algorithm computes the optimum in $O_k(n\log(n+1))$ time and $O_k(n)$ live space on a unit-cost integer arithmetic model. It also recovers an optimal tree or adjacent-merge schedule in $O_k(n\log(n+1))$ time and space. The algorithm partitions maximum-weight Cartesian-tree heavy paths by a mass-to-maximum ratio. Inside a group, optimal paths through the dynamic program require only three possible affine multipliers. Congruence-aware Minkowski sums and lower hulls batch the resulting transfers; a telescoping analysis across heavy paths accounts for the total work. For single-valley weights, the optimum can be computed in linear time for fixed $k$. The archived software includes a Lean 4 proof of correctness of its executable cost solver and a separate Python witness reconstruction.
+\end{abstract}
+
+\section{Problem, result, and context}
+Let $a_0,\ldots,a_{n-1}$ be nonnegative integers, $n\ge1$, and $k\ge3$. A full ordered $k$-ary tree has exactly $k$ children at every internal vertex and the given weights at its leaves in the prescribed left-to-right order. Its cost is $\sum_i a_i d_i$, where $d_i$ is the depth of leaf $i$. The same optimization is known as \emph{Minimum Cost to Merge Stones} \cite{leetcode}: merge exactly $k$ consecutive live piles, paying their combined weight, until one remains. Every merge history supplies such a tree, and any such tree supplies a legal postorder merge history. A leaf is charged once per ancestor, so the objectives agree. With $h=k-1$, a nonempty instance is feasible precisely when $n\equiv1\bmod h$: necessity follows by counting children and sufficiency follows by successively expanding a leaf into $k$ leaves. A single pile costs zero.
+
+\begin{theorem}\label{main}
+For every fixed integer $k\ge3$, the optimum or an infeasibility certificate can be computed in $\Ok(n\log(n+1))$ time and $\Ok(n)$ live cells. An optimal tree, given by its leaf depths and a postorder list of original half-open leaf intervals, can be computed in $\Ok(n\log(n+1))$ time and cells. Cost evaluation for a weakly decreasing then weakly increasing sequence takes $\Ok(n)$ time and $O(n)$ cells.
+\end{theorem}
+The model counts exact integer arithmetic, comparisons, and array accesses at unit cost. Fixed-$k$ inputs of weight bit length $b$ use quantities of $O_k(b+\log(n+1))$ bits in the main arithmetic; the operation bounds are not bit-time bounds. A dense direct-address realization gives a uniform polynomial bound $O(k^{12} n(1+\log n))$ on cost operations and $O(k^{12} n)$ live cells. The released Python implementation uses dictionaries for bounded arity-dependent keys; its archive accounts separately for their overhead \cite[Sec.~6.5]{artifact}.
+
+Hu and Tucker \cite{hutucker} established the classical binary method. Itai studied degree-bounded alphabetic trees and claimed a quadratic-in-$n$ dynamic-programming speedup \cite{itai}; Gotlieb and Wood identified the gap in applying the monotonicity principle in that generality \cite{gotliebwood}. Morgenthaler and Hu \cite{morgenthaler} treat the at-most-three problem and discuss pure ternary trees under an additional restriction in their Sec.~2.3. They leave their overall running time open. The full and maximum-degree formulations differ even on an odd number of leaves: on $(1,1,100,1,1)$, a ternary root with the two outer binary pairs costs $108$; a full ternary tree has exactly one internal child covering three consecutive leaves and costs $206$. The recent alphabetic-coding survey \cite{survey} discusses these broader variants. The outcome-dependent binary search problem in \cite{outcome} has a different cost model. Our bound concerns general weights within the exactly-$k$ model, with no optimality claim for the running time.
+
+\section{Cartesian forest dynamic program}
+Build the maximum Cartesian tree using the leftmost maximum on ties. For a node $v$, write its interval as $A,p,B$, its leaf count as $N_v$, its weight sum as $W_v$, and its largest weight as $w_v=a_p$. Such a tree can be built by a monotone stack. Define $F_v(l,m,r)$ to be the least cost of an ordered forest covering the interval, with $l$ left roots and $r$ right roots initially at depth one and $m$ middle roots initially at depth zero. We use $0\le l,r\le h$; every subtree is full $k$-ary. Feasible nonempty rows are exactly
+\[
+ 1\le l+m+r\le N_v,\qquad l+m+r\equiv N_v\pmod h.
+\]
+The empty interval permits only zero roots. Other entries are infinite. The required result is $F_{\mathrm{root}}(0,1,0)$.
+
+\begin{lemma}[Exact pivot recurrence and convexity]\label{forest}
+For fixed $(l,r)$, $F_v(l,m,r)$ is discretely convex on its feasible step-$h$ lattice, in the sense that $2F_v(l,m,r)\le F_v(l,m-h,r)+F_v(l,m+h,r)$ whenever the three rows are feasible. On feasible nonempty states it is the minimum of the following feasible alternatives (minimization over all displayed indices):
+\begin{align*}
+&W_v+F_v(0,km+l+r,0);\\
+&F_A(l,i,0)+F_B(0,j,r),&&i+j=m-1;\\
+&w_v+F_A(l,i,t)+F_B(h-t,j,r),&&i+j=m-1,\quad 0\le t\le h;\\
+&w_v+F_A(t,0,0)+F_B(l-1-t,m,r),&&0\le t<l;\\
+&w_v+F_A(l,m,t)+F_B(0,0,r-1-t),&&0\le t<r .
+\end{align*}
+Only the first alternative is needed when $m=0$.
+\end{lemma}
+\begin{proof}[Proof structure]
+A forest is a path of cuts through its leaf interval. An edge carries the minimum single-tree cost of its interval, plus its interval mass if the edge represents a boundary root. The bounded-forest uncrossing theorem rearranges optimal paths with edge counts differing by $2h$ into two intermediate-length paths without increasing their total cost; the boundary root counts are held fixed. This is the step-$h$ convexity theorem \texttt{optCost\_bounded\_forest\_step\_h\_convex} in the artifact's \texttt{Quadrangle.lean} \cite{artifact}. It does not assert convexity between residue classes.
+
+For the recurrence, if all middle roots are internal, expand them simultaneously, obtaining the first alternative. Otherwise bring a maximum-weight leaf to depth at most one without increasing cost: if the pivot is deeper, replace its depth-one ancestor by its $k$ children and lower a nearest middle singleton into a depth-one slot, regrouping slots into middle roots in order. This lowers the pivot and changes cost by at most the singleton weight minus the ancestor weight. With the pivot exposed, it is either a middle singleton, an immediate child of a middle root, or a left or right boundary singleton, giving the remaining cases. Each alternative conversely builds a legal forest. The executable recurrence equivalence, including zero and tie cases, is proved by \texttt{cartesian\_dp\_exact} \cite{artifact}.
+\end{proof}
+For two convex step-$h$ rows, their minimum-sum convolution is computed by merging their nondecreasing successive differences. At any sum of the indices, the requisite number of smallest differences can be chosen as two prefixes. Thus the second and third alternatives need only linear work per fixed boundary pair and prefix size. The fourth and fifth are evaluated directly; the first is propagated from larger to smaller $m$ after a prefix cap is chosen.
+
+\section{Bounded multipliers on heavy paths}
+For $w_v>0$ put $R_v=\lfloor W_v/w_v\rfloor$; use $R_v=1$ on nonempty all-zero nodes and $R_v=0$ on the empty terminal. Call the first recurrence alternative an \emph{expansion}. It changes $m$ to $km+l+r$. Call the remaining alternatives \emph{down steps}.
+
+\begin{lemma}[Expansion thresholds]\label{threshold}
+If $R_v>km+2h$, expansion attains the minimum. If $m>R_v$, some down step attains the minimum. Hence, choosing an optimal down step whenever this second criterion applies, every selected expansion has pre-expansion $m\le R_v$ and output $m\le kR_v+2h$.
+\end{lemma}
+\begin{proof}
+If an optimal forest has a middle singleton, the regrouping exchange in Lemma~\ref{forest} can replace any heavier depth-one internal vertex by its children at the expense of lowering a nearest singleton. In detail, expose the depth-one slots between them, replace the internal vertex by its children, insert the singleton in order, keep the $l,r$ boundary slots, and group the remaining slots in blocks of $k$. The change is the singleton weight minus the internal vertex weight. Thus in an optimal forest with a middle singleton each depth-one subtree weighs at most $w_v$, which forces $W_v\le(km+l+r)w_v$. This proves the first implication.
+
+For the second, select an optimum minimizing the depth of the pivot. If its depth exceeds one and there is a middle singleton, the same exchange brings the pivot up without increasing total cost. Otherwise all middle roots are internal. For $w_v>0$ the condition gives $W_v<mw_v$, so a middle root $T$ has weight less than $w_v$. It cannot contain the pivot. Expose all middle roots as slots at depth one. Replace the block of $T$'s children by a single depth-one root and replace the pivot's depth-one ancestor by its children. Regrouping preserves slot count and leaf order, while the cost strictly decreases. In the all-zero case the leftmost pivot can occupy the first slot when $m>1$, with any necessary expansions allocated to another slot.
+\end{proof}
+
+Choose the larger child as the heavy child, with a fixed tie rule. A chain step at $v_i$ deletes the pivot and all leaves of the light child; write $d_i=N_i-N_{i+1}$. For a chain segment $I=[i,j)$ let $D=\sum_{t\in I}d_t$ and $P=\max_{t\in I}R_t$. For large rows a down step continuing along the heavy child reduces $m$ by at most $d_i$; if a case would assign all middle roots to the light side, it cannot apply when $m>d_i$. In fact for the two split cases the decrement is one plus the light middle-root count. Together with the expansion update this yields the affine transfer
+\[
+             x=Qm+\delta,\qquad -QD\le\delta\le 2(Q-1),\qquad Q=k^e .
+\]
+The lower bound charges each deletion at most the final scale $Q$; the upper bound is the sum of the expansion increments bounded by $2h$ times geometric powers of $k$. The same bounds apply to every prefix of the segment with its own $Q$ and $D$.
+
+\begin{lemma}[Three multipliers and a cap]\label{multipliers}
+Starting a group at ratio $r_0=R_i$, take the longest consecutive segment satisfying $8kD\le r_0$ and $P\le2r_0$, or take a singleton if even its first vertex fails. For a nonsingleton group define $T=\lceil(r_0-2h)/k\rceil$. Rows $m<T$ at its start use expansion; for each feasible $m\ge T$ there is an optimal witness to the group transfer with $Q\in\{1,k,k^2\}$. For arbitrary segments, rows $m>U(I)=2D+kP+2h$ have an optimal expansion-free transfer. Any chosen witness with an expansion has terminal middle count at most $kP+2h$.
+\end{lemma}
+\begin{proof}
+The low-row statement is Lemma~\ref{threshold}. In a nonsingleton group $T\ge8D-1>2D+2$. Before the last selected expansion with accumulated scale $q$, the current row is at least $q(T-D)$ and at most $2r_0$. Since $r_0\le kT+2h$ and $2kT+4h<3k(T-D)\le k^2(T-D)$, the power $q$ is strictly below $k^2$, yielding final scale at most $k^2$. For $m>U(I)$, an expansion-free prefix keeps the current row at least $m-D>P$; thus it can select a down step throughout. If an expansion occurs, Lemma~\ref{threshold} bounds the row after its last occurrence, and down steps cannot increase it.
+\end{proof}
+
+\section{Exact batched recovery by lower hulls}\label{batch}
+For a segment fix its maximum permitted multiplier $K$ (a power of $k$ at most $k^2$). Each formal path has starting and ending boundary states, a multiplier $Q$, an offset $\delta$ and a cost $c$ before the terminal forest. Partition paths by the boundary states, $Q$, and $\delta\bmod Kh$. Store the lower convex hull of $(\delta,c)$ within each class. The support function $\min(c+\lambda\delta)$ is unchanged by retaining only the lower hull. For matching boundary states and two successive paths,
+\[
+ Q=Q_AQ_B,\qquad \delta=Q_B\delta_A+\delta_B,\qquad c=c_A+c_B .
+\]
+Thus composition uses positive horizontal dilation, Minkowski addition, and lower hull of a union. Merging slopes gives the lower boundary of a Minkowski sum. Sorting via offset buckets and computing slopes by exact cross-products costs $\Ok(D+1)$ per composition; there are only arity-dependent many classes and $O_k(D+1)$ offsets. Discarding offsets inside the lower hull preserves both support values and class congruence.
+
+\begin{lemma}[Recovery at integer rows]\label{recover}
+Suppose an entry range $[S,M]$ has $S>2D+2$, and the terminal table is known through $\min(M,N_j)$. Suppose every feasible target row has an optimal path with a permitted multiplier whose terminal row is at most $M$. Then the hull transfer returns the exact entry cost on all those rows in $\Ok(D+M+1)$ arithmetic operations.
+\end{lemma}
+\begin{proof}
+For a fixed entry boundary state let $m_0$ be the first legal row in the range. For each path class of scale $Q$, offset residue represented by $\delta_0$, and terminal boundary $(l',r')$, sample feasible terminal rows $x$ in
+\[
+ Q(S-D)\le x\le\min\{Q(M+2),M,N_j-l'-r'\},\qquad
+ x\equiv Qm_0+\delta_0\pmod{Qh}.
+\]
+This samples a convex subsequence of the terminal table. Pair every sample with every formal path in the class. The transformed point is $(y,z)=((x-\delta)/Q,c+F_j(l',x,r'))$. Divisibility of $Kh$ by $Qh$ ensures the correct entry lattice. Every pair has $y\ge S-D-2>D$. Consequently the formal path is executable: middle roots are not exhausted by losses, and one can reverse every step from a feasible terminal forest by adjoining the prescribed light forest and pivot or regrouping middle slots. Therefore $z\ge F_i(l,y,r)$ for all points, not just those inside the query interval.
+
+Every queried optimum has a tight point in the set: the witness's $x$ meets the affine bounds, capacity, and congruence. Extend the entry cost linearly between consecutive feasible lattice points; the result is convex by Lemma~\ref{forest}. The hull cannot lie below that extension and is tight at every queried lattice point. To construct it, reflect path offsets, add the terminal lower boundary by a Minkowski sum, divide the horizontal coordinates by $Q$, and take the hull of the union. These operations depend only on the lower boundaries already stored. Scanning the hull by increasing coordinate yields the exact integral value at the target lattice points. Scans of sampled terminal rows, offsets, and output rows give the stated work.
+\end{proof}
+
+\section{Scheduling and resource bounds}
+Evaluate a segment $I=[i,j)$ with an entry prefix length $M$ satisfying $M\ge\min(N_i,U(I))$ after clipping at $N_i$, and with its terminal table known through $\min(M,N_j)$. A singleton uses the direct recurrence. A nonsingleton group uses Lemma~\ref{recover} from $T$ upward, discarding scales $Q$ with $Q(T-D)>\min(M,N_j)$, then fills forced low rows downward using expansion. Larger segments split into left, weighted-median atom, and right. Each child is processed once, right to left, with prefix cap $U(I)$ clipped to its entry leaf count; the returned prefix becomes the next child's terminal table. The cap is sufficient because $U$ does not increase on subsegments. If $M>U(I)$, use the composed expansion-free summary and the original terminal table to fill just the remaining high rows. At a chain head take $M=N_i$ and at its tail the forest table is empty. Evaluate the light subtrees first. This induction proves that every materialized row is exact and all required terminal rows exist.
+
+Within a group the positive weights for the median split are the $d_i$. Between groups take the weight $b_G=\max(D_G,\lceil P_G/(8k)\rceil)$. Hence if $B_I=\sum_{G\subseteq I}b_G$ then $D\le B_I$, $P\le8kB_I$, and $U(I)=O_k(B_I)$. Left and right split children each have at most half the parent's mass; the median atom terminates, even if it contains most of the mass.
+
+\begin{lemma}[Chain budget]\label{budget}
+For a chain of initial size $N$, both levels of splitting, all table transfers and the evaluation of leaf groups use total work
+\[
+     O_k\!\left(\sum_i d_i(1+\log_2(N/d_i))\right).
+\]
+At any instant during chain evaluation the chain's own tables and summaries use $\Ok(N)$ cells.
+\end{lemma}
+\begin{proof}
+Use the potential $\Phi(x)=x+\sum_{t=0}^{\lceil\log_2N\rceil-1}\min(x,2^t)$. It is monotone and subadditive and, for $1\le x\le N$, is of order $x(1+\log_2(N/x))$. Along a chain $R_i\le R_{i+1}+d_i$, since deleted mass is at most $d_iw_i$ and the maximum does not increase. The total drops in $\Phi(R)$ are at most $\sum_i\Phi(d_i)$, which also pays for all rises because the terminal ratio is zero. A singleton forced by the length budget is charged to its $d_i$. A group stopped by the length budget is charged to its own deleted leaves and to the next deletion; each such deletion is charged at most twice. Otherwise the next group's ratio exceeds twice the starting ratio. The inequalities $\Phi(2x)-\Phi(x)\ge x$ and $2\Phi(x)-\Phi(2x)\le4x$ imply that its starting potential is at most five times the intervening rise. These rise intervals are disjoint. This charges $\sum_G\Phi(b_G)$ to $O_k(\sum_i\Phi(d_i))$. The same argument with linear potential bounds $\sum_G b_G$ by $O_k(N)$.
+
+A median decomposition processes a mass-$b$ atom on at most $O(1+\log(B/b))$ levels for total mass $B$. In the outer recursion the parent pays for the prefixes it requests from its at most three children; the initial prefix costs $\Ok(N)$. The inner recursion charges composition to its total deletion mass at each split, exactly the corresponding median-decomposition budget. These bounds give the stated work. For space, right-to-left consumption leaves only constantly many local buffers at a split plus recursive subproblems on a path of geometrically decreasing mass. The median atom is evaluated without another outer split. This yields linear live space in the chain size.
+\end{proof}
+
+Now sum over all chains. Their sizes sum to $O(n\log(n+1))$ by light-child halving. More importantly,
+\[
+ \sum_{\rm chains}\sum_i d_i\log_2(N/d_i)
+   =\sum_{\rm chains}N\log_2N-\sum_i d_i\log_2d_i .
+\]
+Every nonroot chain head of size $s$ is the unique light child of a node whose deletion count is $s+1$. Its positive $s\log_2s$ term is absorbed by that distinct negative term, leaving at most $n\log_2n$. For global space, release a chain's immediate light-child tables after use. Between chain evaluations the surviving completed chain heads form an antichain of disjoint Cartesian subtrees, with total size at most $n$. During evaluation add $\Ok(N)$ for the active chain, preserving $\Ok(n)$ live cells. This proves the general cost bounds of Theorem~\ref{main}.
+
+\section{Witness reconstruction and a linear special case}
+A hull vertex records an exposed supporting path, but a queried optimum can lie strictly inside an edge. To recover a discrete witness, the cost pass retains exact prefix tables. The second pass traces actual attaining transitions from $(0,1,0)$; it carries a common depth increment and factors a segment as needed. When the current row is $m$ and remaining multiplier cap is $K$, terminal rows need only be read in the union of the at most three bands
+\[
+    [Q(m-D),\,Qm+2(Q-1)]\cap [0,\min(C,N_j)]
+          \quad(Q=1,k,k^2,\ Q\le K).
+\]
+The cap $C$ is $m$ in an expansion-free outer high segment and $\max(m,kP+2h)$ in an inner high segment. At a split of losses $D_1,D_2$, first request midpoints in $[q(m-D_1),\,qm+2(q-1)]$ for allowed left scale $q$. The bands for successive powers are disjoint, since $k(m-D_1)>m+2$ in a high segment. For right scale $Q\le K/q$, their required terminal range has lower endpoint at least $qQ(m-D_1-D_2)$ and upper endpoint $qQm+2(qQ-1)$; thus it is contained in the parent band. In a high segment $m>2D+2$ and $P<K(m-D)$; for a midpoint row $y$ in the band these imply $y>2D_2+2$ and $(K/q)(y-D_2)>P$. Once the full scale is used, remaining steps may therefore be chosen without expansion. The recovery proof with restricted bands gives exact midpoint costs. Recover the left witness, then use its actual scale $q$ and midpoint row to recover the right witness; base cases select legal attaining transitions rather than interpolated paths. Low rows follow the original capped schedule. This induction yields the true depths of an optimal forest.
+
+All bands have length $O_k(D+1)$ when shifted to their local origin. The disjoint high segments on each chain can be decomposed and replayed using the same weighted-median budget as in Lemma~\ref{budget}; the saved prefixes have size at most the original cumulative prefix work. At a singleton, scanning light splits up to $\min(m,d_i)$ across successive expansions charges a geometric sum up to $d_i$, followed by at most $O(1+\log(N/d_i))$ scans costing $O_k(d_i)$ each. These charges and the chain telescoping bound yield $\Ok(n\log(n+1))$ for the second pass and retained tables. Finally, push leaves in order and reduce each run of $k$ equal-depth top siblings to its parent of depth one less. In the postorder of a full tree, unfinished ancestors have completed children at strictly smaller levels, so each reduction yields one true parent. The stack emits $O(n)$ merge intervals in linear work.
+
+For example, on $(3,5,1,2,6)$ with $k=3$, reconstruction gives depths $(1,2,2,2,1)$ and intervals $[1,4),[0,5)$. The first merge costs $8$ and the second $17$, for total $25$.
+
+If weights decrease weakly to a valley then increase weakly, enumerate the leaves from the valley outward by repeatedly taking the lighter next boundary, breaking ties at a boundary. Every enumerated prefix is consecutive. Take an unconstrained optimal full $k$-ary Huffman depth multiset, with larger depths assigned to lighter leaves. This assignment remains optimal by the rearrangement inequality. Deepest leaves now form a contiguous block with cardinality divisible by $k$; contracting them in blocks of $k$ makes their parents contiguous with the next depth class. Induction yields an alphabetic realization of the unconstrained optimum. The sorted valley stream and the FIFO stream of generated weights implement Huffman merging with linear work for fixed $k$.
+
+\section{Verification, baseline, and artifact}
+The archived executable Lean 4.37.1 solver has the theorem
+\[
+ \texttt{solveV6 xs k = some c}\quad\Longleftrightarrow\quad\texttt{Best xs k c}
+ \qquad (3\le k),
+\]
+where \texttt{Best} asserts both a full ordered tree of cost $c$ realizing \texttt{xs} and a lower bound of $c$ for every such tree. The accompanying \texttt{solveV6\_none} and \texttt{solveV6\_length} cover infeasibility. The artifact reports replay of 32 modules and audits the main theorem with Lean's standard axioms. Structural complexity lemmas cover the weighted splits, prefix budgets, live sizes, and valley queue. Instrumented primitives have local work and equivalence theorems. The global time/space charging, the correspondence with the Python implementation, and the Python reconstruction analysis are given at the algorithmic level rather than as a single machine-checked runtime or reconstruction theorem.
+
+Alongside straightforward cubic interval dynamic programming for fixed $k$, the release includes a quadratic reference solver. Its restricted split window is not the broad monotonicity claim discussed in Sec.~1: for equal root budgets, two split paths can be uncrossed by exchanging suffixes at a meeting or a first crossing, preserving edge count and congruence. The quadrangle inequality yields the aligned window for leftmost optimal splits, $K[i,j-h]\le K[i,j]\le K[i+h,j]$; summing widths over each length bounds a full layer linearly. Details and window versus exhaustive checks appear in Sec.~7.6 of the software report \cite{artifact}.
+
+The frozen v1.0.0 artifact reports 26,447 cases in the main Python comparison suite, 27,216 native Lean cross-comparisons, 5,893 plan checks and 129 targeted plan replays. Independent plan replay checks that the intervals consist of exactly $k$ live adjacent piles, recomputes cost, and checks the reconstructed depths. These are reproducibility checks alongside the proofs. From the archive root, \texttt{python3 -m v6.check\_plan} checks reconstruction and \texttt{python3 v6/verify\_v6.py} compares cost and intermediate tables to the reference. Within \texttt{lean\_proof}, \texttt{lake build} and \texttt{lake env leanchecker --verbose KaryAlphabetic} rebuild and replay the formalization. The software deposit and exact source revision are identified below.
+
+\paragraph{Acknowledgment.} OpenAI Codex assisted in preparing this English manuscript. The executable cost proof was checked using Lean 4.
+
+\begin{thebibliography}{9}\small\setlength{\itemsep}{0.25ex}
+\bibitem{hutucker} T. C. Hu and A. C. Tucker. Optimal Computer Search Trees and Variable-Length Alphabetical Codes. \emph{SIAM J. Appl. Math.} 21(4):514--532, 1971. \href{https://doi.org/10.1137/0121057}{doi:10.1137/0121057}.
+\bibitem{itai} A. Itai. Optimal Alphabetic Trees. \emph{SIAM J. Comput.} 5(1):9--18, 1976. \href{https://doi.org/10.1137/0205002}{doi:10.1137/0205002}.
+\bibitem{gotliebwood} L. Gotlieb and D. Wood. The Construction of Optimal Multiway Search Trees and the Monotonicity Principle. \emph{Int. J. Comput. Math.} 9(1):17--24, 1981. \href{https://doi.org/10.1080/00207168108803225}{doi:10.1080/00207168108803225}.
+\bibitem{morgenthaler} J. D. Morgenthaler and T. C. Hu. Optimal Alphabetic Ternary Trees. \href{https://arxiv.org/abs/1402.3036}{arXiv:1402.3036}, 2014.
+\bibitem{survey} R. Bruno, R. De Prisco, and U. Vaccaro. Old and New Results on Alphabetic Codes. \href{https://arxiv.org/abs/2504.05959}{arXiv:2504.05959}, 2025.
+\bibitem{outcome} R. Bruno, R. De Prisco, and U. Vaccaro. Optimal Average-Case Binary Search with Outcome-Dependent Costs. \emph{Inform. Process. Lett.} 194:106640, 2026. \href{https://doi.org/10.1016/j.ipl.2026.106640}{doi:10.1016/j.ipl.2026.106640}.
+\bibitem{leetcode} LeetCode. Problem 1000: Minimum Cost to Merge Stones. \url{https://leetcode.com/problems/minimum-cost-to-merge-stones/}.
+\bibitem{artifact} codexpaw. \emph{Optimal Full $k$-ary Alphabetic Trees and Minimum Cost to Merge Stones} (v1.0.0) [software], 2026. \href{https://doi.org/10.5281/zenodo.25459634}{doi:10.5281/zenodo.25459634}. \href{https://github.com/codexpaw/optimal-alphabetic-trees-merge-stones/tree/79680ff}{Source revision \texttt{79680ff}}.
+\end{thebibliography}
+\end{document}
