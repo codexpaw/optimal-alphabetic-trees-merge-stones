@@ -154,7 +154,7 @@ Alongside straightforward cubic interval dynamic programming for fixed $k$, the 
 
 The frozen v1.0.0 artifact reports 26,447 cases in the main Python comparison suite, 27,216 native Lean cross-comparisons, 5,893 plan checks and 129 targeted plan replays. Independent plan replay checks that the intervals consist of exactly $k$ live adjacent piles, recomputes cost, and checks the reconstructed depths. These are reproducibility checks alongside the proofs. From the archive root, \texttt{python3 -m v6.check\_plan} checks reconstruction and \texttt{python3 v6/verify\_v6.py} compares cost and intermediate tables to the reference. Within \texttt{lean\_proof}, \texttt{lake build} and \texttt{lake env leanchecker --verbose KaryAlphabetic} rebuild and replay the formalization. The software deposit and exact source revision are identified below.
 
-\paragraph{Acknowledgment.} OpenAI Codex assisted in preparing this English manuscript. The executable cost proof was checked using Lean 4.
+\paragraph{Acknowledgment.} OpenAI Codex assisted with preparing the English manuscript and independently reproducing the computational and formal-verification artifacts. This included rerunning the algorithmic reconstruction tests and rebuilding the Lean 4 development from a clean checkout.
 
 \begin{thebibliography}{9}\small\setlength{\itemsep}{0.25ex}
 \bibitem{hutucker} T. C. Hu and A. C. Tucker. Optimal Computer Search Trees and Variable-Length Alphabetical Codes. \emph{SIAM J. Appl. Math.} 21(4):514--532, 1971. \href{https://doi.org/10.1137/0121057}{doi:10.1137/0121057}.

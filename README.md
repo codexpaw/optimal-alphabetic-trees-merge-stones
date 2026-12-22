@@ -2,9 +2,9 @@
 
 **[Read the English research paper (PDF)](paper-v6.pdf)** · [LaTeX source](paper-v6.tex) · [Citation](CITATION.cff)
 
-*Near-Linear Exact Optimization of Full k-ary Alphabetic Trees* presents the exact full-arity model, algorithm and proof, and the Lean artifact. The English paper and reproducible artifact are archived together as v1.0.1.
+*Near-Linear Exact Optimization of Full k-ary Alphabetic Trees* presents the exact full-arity model, algorithm and proof, and the Lean artifact. The English paper and reproducible artifact were archived together as v1.0.1. The current v1.0.2 revision expands the acknowledgement of AI-assisted reproducibility checks.
 
-[![DOI v1.0.1](https://zenodo.org/badge/DOI/10.5281/zenodo.25540566.svg)](https://doi.org/10.5281/zenodo.25540566) · [GitHub release v1.0.1](https://github.com/codexpaw/optimal-alphabetic-trees-merge-stones/releases/tag/v1.0.1)
+[![All archive versions](https://zenodo.org/badge/DOI/10.5281/zenodo.25459633.svg)](https://doi.org/10.5281/zenodo.25459633) · Previous archived release [v1.0.1 · DOI 10.5281/zenodo.25540566](https://doi.org/10.5281/zenodo.25540566)
 
 [中文说明](README.zh-CN.md) · [Python solver](v6/kary_v6.py) · [Lean 4 proof](lean_proof/README.md) · [Research report (中文)](v6/V6_严格满k叉树_nlogn算法与证明.txt)
 
@@ -122,7 +122,7 @@ The [native Lean comparison](v6/lean_e2e.log) matched Python and interval DP on 
 
 ## Citation
 
-codexpaw. (2026). *Optimal Full k-ary Alphabetic Trees and Minimum Cost to Merge Stones* (v1.0.1) [Software and English preprint]. Zenodo. [DOI 10.5281/zenodo.25540566](https://doi.org/10.5281/zenodo.25540566).
+codexpaw. (2026). *Optimal Full k-ary Alphabetic Trees and Minimum Cost to Merge Stones* (v1.0.2) [Software and English preprint]. [All archive versions](https://doi.org/10.5281/zenodo.25459633). Previous revision (v1.0.1): [DOI 10.5281/zenodo.25540566](https://doi.org/10.5281/zenodo.25540566).
 
 Earlier software-only archive: [v1.0.0 DOI 10.5281/zenodo.25459634](https://doi.org/10.5281/zenodo.25459634).
 

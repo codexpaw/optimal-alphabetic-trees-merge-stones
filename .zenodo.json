@@ -1,14 +1,31 @@
 {
   "title": "Optimal Full k-ary Alphabetic Trees and Minimum Cost to Merge Stones",
-  "creators": [{"name": "codexpaw"}],
-  "description": "<p>Exact adjacent merging of nonnegative integer weights with exactly k children per internal node, for k at least 3. For fixed k the algorithm computes the minimum weighted external path length in O(n log(n+1)) time and O(n) live space. The Python implementation also reconstructs optimal leaf depths and an ordered sequence of adjacent merges in O(n log(n+1)) time and space.</p><p>The archive includes the executable Lean 4 cost solver, its optimality proof, work bounds, a Chinese research report, an English preprint with LaTeX source, independent interval dynamic programming and replay tests. The English preprint and its LaTeX source are CC BY 4.0; the software and Lean code remain Apache-2.0.</p>",
+  "creators": [
+    {
+      "name": "codexpaw"
+    }
+  ],
+  "description": "<p>Exact adjacent merging of nonnegative integer weights with exactly k children per internal node, for k at least 3. For fixed k the algorithm computes the minimum weighted external path length in O(n log(n+1)) time and O(n) live space. The Python implementation also reconstructs optimal leaf depths and an ordered sequence of adjacent merges in O(n log(n+1)) time and space.</p><p>The archive includes the executable Lean 4 cost solver, its optimality proof, work bounds, a Chinese research report, an English preprint with LaTeX source, independent interval dynamic programming and replay tests. The English preprint and its LaTeX source are CC BY 4.0; the software and Lean code remain Apache-2.0.</p> <p>This revision expands the AI-assisted reproducibility acknowledgement, with the underlying algorithm and formalization unchanged. Previous archive: DOI 10.5281/zenodo.25540566.</p>",
   "license": "Apache-2.0",
   "upload_type": "software",
-  "version": "v1.0.1",
+  "version": "v1.0.2",
   "keywords": [
-    "optimal alphabetic trees", "full k-ary trees", "ternary alphabetic codes",
-    "ordered prefix codes", "adjacent merging", "LeetCode 1000",
-    "minimum cost to merge stones", "dynamic programming", "Lean 4",
+    "optimal alphabetic trees",
+    "full k-ary trees",
+    "ternary alphabetic codes",
+    "ordered prefix codes",
+    "adjacent merging",
+    "LeetCode 1000",
+    "minimum cost to merge stones",
+    "dynamic programming",
+    "Lean 4",
     "formal verification"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.25540566",
+      "relation": "isNewVersionOf",
+      "scheme": "doi"
+    }
   ]
 }
